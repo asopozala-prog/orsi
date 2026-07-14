@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orsi</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #f4f2ea;
+      color: #252525;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 8vh auto;
+      padding: 32px;
+    }
+
+    .chat {
+      background: white;
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    button {
+      padding: 12px 18px;
+      margin: 8px 8px 0 0;
+      border: 0;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: wait;
+      opacity: 0.6;
+    }
+
+    #confirm-button,
+    #boundary-button,
+    #split-button,
+    #review-split-button {
+      display: none;
+    }
+
+    #result {
+      margin-top: 24px;
+      white-space: pre-wrap;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    .error {
+      color: #9b1c1c;
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <section class="chat">
+      <h1>🐌 Orsi</h1>
+
+      <p>
+        Hello. Choose the exact folder you would like me to inspect.
+      </p>
+
+      <button id="choose-button" type="button">
+        Choose Folder
+      </button>
+
+      <button id="resume-button" type="button">
+        Resume Existing Folder
+      </button>
+
+      <button id="confirm-button" type="button">
+        Inspect This Folder
+      </button>
+
+      <button id="boundary-button" type="button">
+        Inspect Large PDFs
+      </button>
+
+      <button id="split-button" type="button">
+        Create Split PDFs
+      </button>
+
+      <button id="review-split-button" type="button">
+        Review Split Inventory
+      </button>
+
+      <div id="result"></div>
+    </section>
+  </main>
+
+  <script>
+    const chooseButton = document.getElementById("choose-button");
+    const resumeButton = document.getElementById("resume-button");
+    const confirmButton = document.getElementById("confirm-button");
+    const boundaryButton = document.getElementById("boundary-button");
+    const splitButton = document.getElementById("split-button");
+    const reviewSplitButton =
+      document.getElementById("review-split-button");
+    const resultBox = document.getElementById("result");
+
+    let selectedFolder = "";
+    let boundaryCandidates = [];
+    let boundaryResults = [];
+
+    function formatDuration(seconds) {
+      if (seconds < 60) {
+        return `about ${seconds} seconds`;
+      }
+
+      const minutes = Math.ceil(seconds / 60);
+
+      return `about ${minutes} minute${minutes === 1 ? "" : "s"}`;
+    }
+
+    function formatTypes(fileTypes) {
+      return Object.entries(fileTypes)
+        .map(([type, count]) => `• ${type}: ${count}`)
+        .join("\n");
+    }
+
+    function formatMegabytes(sizeBytes) {
+      return `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function formatBoundaryCandidates(candidates) {
+      if (!candidates || candidates.length === 0) {
+        return "";
+      }
+
+      return candidates
+        .slice(0, 10)
+        .map((candidate) => {
+          const reasons =
+            candidate.boundary_candidate_reasons.join(", ");
+
+          return `• ${candidate.original_filename} — ${reasons}`;
+        })
+        .join("\n");
+    }
+
+    function hideWorkflowButtons() {
+      confirmButton.style.display = "none";
+      boundaryButton.style.display = "none";
+      splitButton.style.display = "none";
+      reviewSplitButton.style.display = "none";
+    }
+
+    function resetWorkflowState() {
+      selectedFolder = "";
+      boundaryCandidates = [];
+      boundaryResults = [];
+      hideWorkflowButtons();
+    }
+
+    function formatCompletedSteps(data) {
+      const labels = {
+        folder_preview: "Folder preview",
+        inventory: "Inventory created",
+        boundary_detection: "Boundary detection completed",
+        document_split: "Split documents created"
+      };
+
+      const completed = (data.completed_steps || [])
+        .map(step => labels[step])
+        .filter(Boolean);
+
+      if (completed.length === 0) {
+        return "Completed:\n• Nothing yet";
+      }
+
+      return `Completed:\n${completed.map(step => `• ${step}`).join("\n")}`;
+    }
+
+    function nextStepText(nextStep) {
+      const labels = {
+        start_preview: "Create the folder preview.",
+        create_inventory: "Create the inventory.",
+        detect_boundaries: "Inspect large or multi-page PDFs.",
+        split_documents: "Create split PDFs.",
+        review_split_inventory: "Review the split inventory."
+      };
+
+      return labels[nextStep] || "Choose the next action.";
+    }
+
+    function formatResumeStatus(data) {
+      let report =
+`Resumed folder:
+${data.target_folder}
+
+${formatCompletedSteps(data)}
+
+Inventory rows: ${data.inventory_rows}
+Boundary-inspected rows: ${data.boundary_rows}
+Possible multiple-document PDFs: ${data.multiple_document_rows}`;
+
+      if (data.split_completed) {
+        report +=
+`\nSplit files indexed: ${data.split_inventory_rows}`;
+      }
+
+      return `${report}\n\nNext:\n${nextStepText(data.next_step)}`;
+    }
+
+    function restoreButtonForNextStep(nextStep) {
+      hideWorkflowButtons();
+
+      if (nextStep === "create_inventory") {
+        confirmButton.style.display = "inline-block";
+      } else if (nextStep === "detect_boundaries") {
+        boundaryButton.style.display = "inline-block";
+      } else if (nextStep === "split_documents") {
+        splitButton.style.display = "inline-block";
+      } else if (nextStep === "review_split_inventory") {
+        reviewSplitButton.style.display = "inline-block";
+      }
+    }
+
+    chooseButton.addEventListener("click", async () => {
+      chooseButton.disabled = true;
+      chooseButton.textContent = "Opening folder chooser…";
+
+      resetWorkflowState();
+
+      resultBox.className = "";
+      resultBox.textContent = "";
+
+      try {
+        const response = await fetch("/api/choose-folder", {
+          method: "POST"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.detail || "Folder preview failed."
+          );
+        }
+
+        selectedFolder = data.target_folder;
+
+        resultBox.textContent =
+`Folder selected:
+${data.target_folder}
+
+Quick preview:
+• Files: ${data.files_found}
+• Folders: ${data.folders_found}
+
+File types:
+${formatTypes(data.file_types) || "• No files found"}
+
+I created:
+${data.folder_tree_path}
+
+A full inspection is estimated to take ${formatDuration(data.estimated_seconds)}.
+
+Shall I inspect this folder and create the full inventory?`;
+
+        confirmButton.style.display = "inline-block";
+
+      } catch (error) {
+        resultBox.className = "error";
+        resultBox.textContent = error.message;
+
+      } finally {
+        chooseButton.disabled = false;
+        chooseButton.textContent = "Choose Another Folder";
+      }
+    });
+
+    resumeButton.addEventListener("click", async () => {
+      resumeButton.disabled = true;
+      resumeButton.textContent = "Opening folder chooser…";
+
+      resetWorkflowState();
+
+      resultBox.className = "";
+      resultBox.textContent = "";
+
+      try {
+        const response = await fetch("/api/resume-folder", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            folder_path: ""
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.detail || "Resume failed."
+          );
+        }
+
+        selectedFolder = data.target_folder;
+        boundaryCandidates = data.boundary_candidates || [];
+        boundaryResults = data.boundary_results || [];
+
+        resultBox.textContent = formatResumeStatus(data);
+        restoreButtonForNextStep(data.next_step);
+
+      } catch (error) {
+        resultBox.className = "error";
+        resultBox.textContent = error.message;
+
+      } finally {
+        resumeButton.disabled = false;
+        resumeButton.textContent = "Resume Existing Folder";
+      }
+    });
+
+    confirmButton.addEventListener("click", async () => {
+      if (!selectedFolder) {
+        return;
+      }
+
+      chooseButton.disabled = true;
+      confirmButton.disabled = true;
+      confirmButton.textContent = "Orsi is inspecting…";
+
+      boundaryButton.style.display = "none";
+      splitButton.style.display = "none";
+
+      boundaryCandidates = [];
+      boundaryResults = [];
+
+      resultBox.className = "";
+
+      try {
+        const response = await fetch("/api/inspect-folder", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            folder_path: selectedFolder
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.detail || "Inspection failed."
+          );
+        }
+
+        boundaryCandidates = data.boundary_candidates || [];
+
+        let pdfReport =
+`PDF report:
+• PDFs: ${data.pdf_count}
+• Total PDF pages: ${data.total_pdf_pages}
+• Unreadable PDFs: ${data.unreadable_pdf_count}`;
+
+        if (data.largest_pdf) {
+          pdfReport +=
+`\n• Largest PDF: ${data.largest_pdf.original_filename}
+  ${data.largest_pdf.page_count ?? "unknown"} pages, ${formatMegabytes(data.largest_pdf.size_bytes)}`;
+        }
+
+        let boundaryReport = "";
+
+        if (data.boundary_candidate_count > 0) {
+          boundaryReport =
+`\n\nI found ${data.boundary_candidate_count} large or multi-page PDF${data.boundary_candidate_count === 1 ? "" : "s"} that may contain more than one document unit.
+
+Candidates:
+${formatBoundaryCandidates(boundaryCandidates)}
+
+Would you like me to inspect them?`;
+
+          boundaryButton.style.display = "inline-block";
+
+        } else {
+          boundaryReport =
+`\n\nI did not find any large or multi-page PDFs that need boundary inspection.`;
+        }
+
+        resultBox.textContent =
+`Inspection finished.
+
+Folder:
+${data.target_folder}
+
+Files indexed: ${data.files_indexed}
+Folders found: ${data.folders_found}
+
+File types:
+${formatTypes(data.file_types) || "• No files found"}
+
+${pdfReport}
+
+Created:
+${data.inventory_path}
+${data.folder_tree_path}${boundaryReport}`;
+
+      } catch (error) {
+        resultBox.className = "error";
+        resultBox.textContent = error.message;
+
+      } finally {
+        chooseButton.disabled = false;
+        confirmButton.disabled = false;
+        confirmButton.textContent = "Inspect This Folder";
+      }
+    });
+
+    boundaryButton.addEventListener("click", async () => {
+      const pdfPaths = boundaryCandidates.map(
+        candidate => candidate.current_path
+      );
+
+      if (pdfPaths.length === 0) {
+        return;
+      }
+
+      boundaryButton.disabled = true;
+      boundaryButton.textContent =
+        "Orsi is inspecting boundaries…";
+
+      splitButton.style.display = "none";
+      boundaryResults = [];
+
+      resultBox.className = "";
+
+      try {
+        const response = await fetch(
+          "/api/detect-boundaries",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              target_folder: selectedFolder,
+              pdf_paths: pdfPaths
+            })
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.detail || "Boundary inspection failed."
+          );
+        }
+
+        boundaryResults = data.results || [];
+
+        const successful = boundaryResults.filter(
+          item => !item.error
+        );
+
+        const multipleDocuments = successful.filter(
+          item =>
+            item.boundary_result &&
+            item.boundary_result.document_count > 1
+        );
+
+        const errors = boundaryResults.filter(
+          item => item.error
+        );
+
+        let report =
+`Boundary inspection finished.
+
+PDFs inspected: ${data.pdfs_processed}
+PDFs containing possible multiple document units: ${multipleDocuments.length}`;
+
+        if (multipleDocuments.length > 0) {
+          report += "\n\nDetected:";
+
+          for (const item of multipleDocuments) {
+            const ranges = item.boundary_result.documents
+              .map((document) =>
+                `pages ${document.start_page}-${document.end_page}`
+              )
+              .join(" | ");
+
+            report +=
+`\n• ${item.filename}: ${item.boundary_result.document_count} units — ${ranges}`;
+          }
+
+          report +=
+`\n\nWould you like me to create separate PDF files for these detected document units?
+
+The original PDFs will remain unchanged.`;
+
+          splitButton.style.display = "inline-block";
+        }
+
+        if (errors.length > 0) {
+          report +=
+`\n\nFiles that could not be inspected: ${errors.length}`;
+        }
+
+        resultBox.textContent += `\n\n${report}`;
+        boundaryButton.style.display = "none";
+
+      } catch (error) {
+        resultBox.className = "error";
+        resultBox.textContent += `\n\n${error.message}`;
+
+      } finally {
+        boundaryButton.disabled = false;
+        boundaryButton.textContent = "Inspect Large PDFs";
+      }
+    });
+
+    splitButton.addEventListener("click", async () => {
+      if (!selectedFolder || boundaryResults.length === 0) {
+        return;
+      }
+
+      splitButton.disabled = true;
+      splitButton.textContent = "Orsi is creating split PDFs…";
+
+      resultBox.className = "";
+
+      try {
+        const response = await fetch(
+          "/api/split-documents",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              target_folder: selectedFolder,
+              boundary_results: boundaryResults
+            })
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.detail || "PDF splitting failed."
+          );
+        }
+
+        let report =
+`Document split finished.
+
+Source PDFs split: ${data.source_pdfs_split}
+New PDF files created: ${data.split_files_created}
+Files indexed in the new inventory: ${data.files_indexed}
+
+Created folder:
+${data.split_folder}
+
+Created inventory:
+${data.inventory_path}`;
+
+        if (data.errors && data.errors.length > 0) {
+          report +=
+`\n\nFiles with errors: ${data.errors.length}`;
+        }
+
+        resultBox.textContent += `\n\n${report}`;
+        splitButton.style.display = "none";
+
+      } catch (error) {
+        resultBox.className = "error";
+        resultBox.textContent += `\n\n${error.message}`;
+
+      } finally {
+        splitButton.disabled = false;
+        splitButton.textContent = "Create Split PDFs";
+      }
+    });
+
+    reviewSplitButton.addEventListener("click", () => {
+      resultBox.className = "";
+      resultBox.textContent +=
+        "\n\nThe split inventory is ready for review in the folder shown above.";
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+"""Reusable prompt builders for model-gated analysis tasks."""
+
+from shared.ai.prompts.folder_document_analysis_prompt import (
+    build_folder_document_analysis_prompt,
+)
+
+__all__ = [
+    "build_folder_document_analysis_prompt",
+]

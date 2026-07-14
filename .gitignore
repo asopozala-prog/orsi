@@ -1,0 +1,50 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Local logs
+*.log
+
+# Local archives / experiments
+archive/
+
+# Generated reports may contain private file contents
+reports/
+
+# Local config or secrets
+.env
+*.local
+
+# LaunchAgent files may contain local absolute paths
+*.plist
+
+# Git
+.git
+
+# VS Code
+.vscode/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local image workflow
+Downloads/
+processed/
+incoming/
+# --------------------------------------------------
+# Local macOS automation (not part of Universal Orsi)
+# --------------------------------------------------
+download_image_router.py
+download_pdf_router.py
+first_page_pdf_router.py
+image_converter.py
+image_watcher.py
+
+# Legacy local experiments / entry points
+main.py
+config.py
+docs/kugel_mac_automation_handbook.md
