@@ -164,3 +164,21 @@ Representative documents will be manually reviewed.
 
 Their structural layouts will become reusable machine knowledge for future inventory extraction.
 
+
+## Managed document root
+
+The Orsi software project and the managed document repository are intentionally separated.
+
+Project source:
+
+    /Users/kugel/AI-File-Steward
+
+Managed document repository:
+
+    /Users/kugel/Documents/Orsi-File-Steward
+
+All production pipelines should operate on folders inside the managed document repository, never inside the software project itself.
+
+
+
+

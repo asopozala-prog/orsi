@@ -49,3 +49,17 @@ Exact manual command:
 ```bash
 python3 -m actions.inspect_folder_preview "/path/to/target/folder"
 ```
+
+Executable orchestrator:
+
+Python module:
+`pipelines.folder_to_inspection_preview`
+
+Public function:
+`run_folder_to_inspection_preview`
+
+Exact manual command:
+
+```bash
+python3 -m pipelines.folder_to_inspection_preview "/path/to/target/folder"
+```

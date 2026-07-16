@@ -47,3 +47,17 @@ Exact manual command:
 ```bash
 python3 -m actions.build_initial_folder_inventory "/path/to/target/folder"
 ```
+
+Executable orchestrator:
+
+Python module:
+`pipelines.folder_to_initial_inventory`
+
+Public function:
+`run_folder_to_initial_inventory`
+
+Exact manual command:
+
+```bash
+python3 -m pipelines.folder_to_initial_inventory "/path/to/target/folder"
+```

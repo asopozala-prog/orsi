@@ -48,3 +48,17 @@ Exact manual command:
 ```bash
 python3 -m actions.run_folder_document_analysis "/path/to/target/folder"
 ```
+
+Executable orchestrator:
+
+Python module:
+`pipelines.page_evidence_to_folder_knowledge`
+
+Public function:
+`run_page_evidence_to_folder_knowledge`
+
+Exact manual command:
+
+```bash
+python3 -m pipelines.page_evidence_to_folder_knowledge "/path/to/target/folder"
+```

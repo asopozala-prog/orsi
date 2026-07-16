@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+import time
 from typing import Any
 
 from shared.ai.model_registry import ModelGateError
+
+
+PDF_MIME_TYPE = "application/pdf"
+FILE_PROCESSING_POLL_SECONDS = 2.0
+FILE_PROCESSING_TIMEOUT_SECONDS = 120.0
 
 
 class ModelProviderError(ModelGateError):
@@ -42,6 +49,16 @@ def classify_gemini_error(error: Exception) -> str:
         return "Gemini rate limit or quota reached (HTTP 429)."
 
     return "Gemini text generation failed."
+
+
+def file_state_name(file_object: Any) -> str:
+    """Return a normalized provider file state name."""
+    state = getattr(file_object, "state", None)
+
+    if state is None:
+        return ""
+
+    return str(getattr(state, "value", state)).upper()
 
 
 class GeminiClient:
@@ -84,3 +101,113 @@ class GeminiClient:
             )
 
         return str(text)
+
+    def wait_for_file_processing(self, uploaded_file: Any) -> Any:
+        """Poll provider file state until it can be used or fails."""
+        file_name = getattr(uploaded_file, "name", None)
+
+        if not file_name:
+            raise ModelProviderError(
+                "Gemini PDF upload did not return a usable file handle."
+            )
+
+        deadline = time.monotonic() + FILE_PROCESSING_TIMEOUT_SECONDS
+        current_file = uploaded_file
+
+        while file_state_name(current_file) in {
+            "PROCESSING",
+            "STATE_UNSPECIFIED",
+        }:
+            if time.monotonic() >= deadline:
+                raise ModelProviderError(
+                    "Gemini PDF processing timed out."
+                )
+
+            time.sleep(FILE_PROCESSING_POLL_SECONDS)
+
+            try:
+                current_file = self._client.files.get(name=file_name)
+            except Exception as error:
+                raise ModelProviderError(
+                    "Gemini PDF processing status check failed."
+                ) from error
+
+        if file_state_name(current_file) == "FAILED":
+            raise ModelProviderError(
+                "Gemini PDF processing failed."
+            )
+
+        return current_file
+
+    def delete_uploaded_file(self, uploaded_file: Any) -> None:
+        """Best-effort deletion of a temporary provider file."""
+        file_name = getattr(uploaded_file, "name", None)
+
+        if file_name:
+            self._client.files.delete(name=file_name)
+
+    def generate_document(
+        self,
+        *,
+        prompt: str,
+        file_path: Path,
+    ) -> str:
+        """Send a PDF and prompt to Gemini and return response text."""
+        pdf_path = file_path.expanduser().resolve()
+
+        if not pdf_path.exists():
+            raise FileNotFoundError(
+                f"PDF does not exist: {pdf_path}"
+            )
+
+        if pdf_path.suffix.lower() != ".pdf":
+            raise ValueError(
+                f"Not a PDF: {pdf_path}"
+            )
+
+        uploaded_file: Any | None = None
+
+        try:
+            uploaded_file = self._client.files.upload(
+                file=pdf_path,
+                config={
+                    "mime_type": PDF_MIME_TYPE,
+                    "display_name": pdf_path.name,
+                },
+            )
+        except Exception as error:
+            raise ModelProviderError(
+                "Gemini PDF upload failed."
+            ) from error
+
+        try:
+            processed_file = self.wait_for_file_processing(uploaded_file)
+
+            try:
+                response = self._client.models.generate_content(
+                    model=self.model_name,
+                    contents=[
+                        processed_file,
+                        prompt,
+                    ],
+                )
+            except Exception as error:
+                raise ModelProviderError(
+                    classify_gemini_error(error)
+                ) from error
+
+            text = getattr(response, "text", None)
+
+            if text is None:
+                raise ModelProviderError(
+                    "Gemini response did not contain plain text."
+                )
+
+            return str(text)
+
+        finally:
+            if uploaded_file is not None:
+                try:
+                    self.delete_uploaded_file(uploaded_file)
+                except Exception:
+                    pass

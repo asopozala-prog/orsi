@@ -23,12 +23,18 @@ class ModelConfig:
 
 
 STAGE1_FOLDER_ANALYSIS_GEMINI_MODEL = "gemini-3.5-flash"
+ISSUER_LAYOUT_ANALYSIS_GEMINI_MODEL = "gemini-3.5-flash"
 
 MODEL_REGISTRY: dict[str, ModelConfig] = {
     "stage1_folder_analysis": ModelConfig(
         provider="gemini",
         model_name=STAGE1_FOLDER_ANALYSIS_GEMINI_MODEL,
         api_key_env_var="GEMINI_STAGE1_FOLDER_ANALYSIS_API_KEY",
+    ),
+    "issuer_layout_analysis": ModelConfig(
+        provider="gemini",
+        model_name=ISSUER_LAYOUT_ANALYSIS_GEMINI_MODEL,
+        api_key_env_var="GEMINI_ISSUER_LAYOUT_ANALYSIS_API_KEY",
     ),
 }
 

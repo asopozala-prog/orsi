@@ -376,3 +376,204 @@ Inspect `actions/keyword_detector.py` in full and produce a responsibility map c
 * dependencies from `build_inventory.py`
 
 No code changes should occur until that map is verified.
+
+
+---
+
+# Stage 2 Complete — Permanent Layout Learning Established
+
+**Date:** 2026-07-16
+
+## Objective
+
+Establish a permanent, reusable issuer-layout learning pipeline for Orsi, replacing the temporary Workbench implementation.
+
+---
+
+# Major Achievements
+
+## 1. Folder Knowledge
+
+Permanent folder analysis now produces:
+
+* `folder_tree.txt`
+* `inventory.csv`
+* `pdf_page_evidence.txt`
+* `folder_report.txt`
+* `folder_analysis_result.json`
+
+Human reviews `folder_report.txt` before deciding whether Orsi should manage the folder.
+
+---
+
+## 2. Folder Registration
+
+Permanent managed-folder registration is implemented.
+
+Folder identity is stored in:
+
+```text
+_orsi/folder_identity.json
+```
+
+The Orsi Brain registry records:
+
+* folder code
+* UUID
+* managed path
+* layout namespace
+
+Folder code is now the trusted namespace for all later knowledge.
+
+---
+
+## 3. Issuer Layout Learning
+
+Permanent workflow:
+
+```text
+Folder Knowledge
+        │
+        ▼
+Issuer Specimen Candidates
+        │
+        ▼
+Human Approval
+        │
+        ▼
+Gemini Layout Learning
+        │
+        ▼
+Schema 1.1 Validation
+        │
+        ▼
+Permanent Layout Knowledge
+```
+
+Workbench has been retired.
+
+---
+
+## 4. Executable Layout Schema 1.1
+
+Gemini no longer produces descriptive layouts.
+
+Layouts now contain executable rules:
+
+* issuer anchors
+* page-role rules
+* document-type signatures
+* field extraction rules
+* document number policy
+* relevant time rule
+
+Python executes these rules.
+
+Gemini no longer performs extraction.
+
+---
+
+## 5. Permanent Layout Knowledge
+
+Managed folders now own:
+
+```text
+_orsi/folder_knowledge/layout_knowledge.json
+```
+
+Permanent layouts include:
+
+* deterministic Python layout IDs
+* source Gemini IDs
+* layout versions
+* layout fingerprints
+* knowledge status
+* provenance
+
+---
+
+## 6. German Document Library
+
+The German Document Library has been integrated into Orsi Brain.
+
+Location:
+
+```text
+orsi_brain/
+    knowledge/
+        document_library/
+```
+
+Python can now determine:
+
+* canonical document type
+* expected relevant date
+* identifier types
+* common keywords
+* multi-document likelihood
+
+without AI.
+
+---
+
+## Architecture Milestone
+
+Orsi Brain now permanently stores four categories of knowledge:
+
+```text
+Orsi Brain
+│
+├── Managed Folder Registry
+│
+├── German Document Library
+│
+├── Folder Knowledge
+│
+└── Issuer Layout Knowledge
+```
+
+---
+
+# Current Status
+
+Completed:
+
+* Folder understanding
+* Folder registration
+* Layout learning
+* Permanent layout knowledge
+
+Remaining Stage 3:
+
+```text
+Layout Knowledge
+        │
+        ▼
+Boundary Detection
+        │
+        ▼
+PDF Splitting
+        │
+        ▼
+Final Inventory
+        │
+        ▼
+Rename Planning
+        │
+        ▼
+Apply Rename
+```
+
+---
+
+# Engineering Principles Confirmed
+
+* Ground Truth before assumptions.
+* Python owns permanent identifiers.
+* Gemini proposes; Python validates and governs.
+* One pipeline = one responsibility.
+* Human approval remains the boundary before permanent knowledge is created.
+* Permanent knowledge is reusable across future folders.
+
+---
+

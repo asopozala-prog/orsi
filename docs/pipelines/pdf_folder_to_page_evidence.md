@@ -48,3 +48,17 @@ Exact manual command:
 ```bash
 python3 -m actions.build_folder_pdf_evidence_report "/path/to/target/folder"
 ```
+
+Executable orchestrator:
+
+Python module:
+`pipelines.pdf_folder_to_page_evidence`
+
+Public function:
+`run_pdf_folder_to_page_evidence`
+
+Exact manual command:
+
+```bash
+python3 -m pipelines.pdf_folder_to_page_evidence "/path/to/target/folder"
+```
