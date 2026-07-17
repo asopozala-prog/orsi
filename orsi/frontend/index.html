@@ -3,595 +3,1409 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Orsi</title>
+  <title>🐌 Orsi</title>
 
   <style>
+    :root {
+      color-scheme: light;
+      --paper: #fbfaf6;
+      --ink: #24231f;
+      --muted: #69655c;
+      --line: #ded9cd;
+      --accent: #315f55;
+      --accent-soft: #e5eee8;
+      --error: #8f2f2f;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      font-family: system-ui, sans-serif;
-      background: #f4f2ea;
-      color: #252525;
+      min-height: 100vh;
+      font-family: ui-serif, Georgia, "Times New Roman", serif;
+      background: var(--paper);
+      color: var(--ink);
     }
 
     main {
-      max-width: 760px;
-      margin: 8vh auto;
-      padding: 32px;
+      width: min(760px, 100%);
+      margin: 0 auto;
+      padding: clamp(28px, 7vw, 72px) 22px;
     }
 
-    .chat {
-      background: white;
-      border-radius: 18px;
-      padding: 28px;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    .shell {
+      min-height: calc(100vh - 56px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 26px;
+    }
+
+    .opening {
+      font-size: clamp(22px, 4vw, 34px);
+      line-height: 1.22;
+      letter-spacing: 0;
+      margin: 0;
+      white-space: pre-line;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
     }
 
     button {
-      padding: 12px 18px;
-      margin: 8px 8px 0 0;
-      border: 0;
-      border-radius: 10px;
-      font-size: 16px;
+      appearance: none;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: white;
+      border-radius: 8px;
+      padding: 13px 18px;
+      min-height: 48px;
+      font: 600 16px/1.2 system-ui, sans-serif;
       cursor: pointer;
     }
 
     button:disabled {
       cursor: wait;
-      opacity: 0.6;
+      opacity: 0.62;
     }
 
-    #confirm-button,
-    #boundary-button,
-    #split-button,
-    #review-split-button {
+    button.secondary {
+      background: transparent;
+      color: var(--accent);
+    }
+
+    .status {
       display: none;
+      border-top: 1px solid var(--line);
+      padding-top: 26px;
+      font-family: system-ui, sans-serif;
     }
 
-    #result {
-      margin-top: 24px;
+    .status.visible {
+      display: block;
+    }
+
+    .calm {
+      margin: 0 0 18px;
+      font-size: clamp(22px, 4vw, 30px);
+      line-height: 1.25;
+      font-family: ui-serif, Georgia, "Times New Roman", serif;
+    }
+
+    .folder {
+      color: var(--muted);
+      font-size: 14px;
+      overflow-wrap: anywhere;
+      margin: 0 0 18px;
+    }
+
+    .progress {
+      display: grid;
+      gap: 12px;
+      margin: 0 0 22px;
+    }
+
+    .step-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .bar {
+      width: 100%;
+      height: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #ebe6db;
+    }
+
+    .bar-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+      transition: width 220ms ease;
+    }
+
+    .message {
+      min-height: 28px;
+      margin: 0;
+      color: var(--ink);
+      font-size: 18px;
+    }
+
+    .report {
+      display: none;
+      margin: 26px 0 0;
+    }
+
+    .report.visible {
+      display: block;
+    }
+
+    .report h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      font-family: system-ui, sans-serif;
+    }
+
+    pre {
+      margin: 0;
+      padding: 18px;
+      max-height: 60vh;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      color: var(--ink);
       white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .error {
+      color: var(--error);
+    }
+
+    .manual {
+      display: none;
+      border-top: 1px solid var(--line);
+      padding-top: 26px;
+      font-family: system-ui, sans-serif;
+    }
+
+    .manual.visible {
+      display: block;
+    }
+
+    .manual h2 {
+      margin: 0 0 16px;
+      font-size: 22px;
+      font-family: ui-serif, Georgia, "Times New Roman", serif;
+      font-weight: 600;
+    }
+
+    .manual-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin: 0 0 24px;
+    }
+
+    .manual-grid button {
+      width: 100%;
+      min-height: 54px;
+      text-align: left;
+    }
+
+    .manual-controls {
+      display: none;
+      margin-top: 18px;
+    }
+
+    .manual-controls.visible {
+      display: block;
+    }
+
+    .selected-action {
+      margin: 0 0 14px;
+      color: var(--muted);
+    }
+
+    .picker-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 0 0 18px;
+    }
+
+    .selected-list {
+      margin: 12px 0;
+      padding-left: 24px;
       line-height: 1.55;
       overflow-wrap: anywhere;
     }
 
-    .error {
-      color: #9b1c1c;
+    .manual-count,
+    .manual-message {
+      color: var(--muted);
+      margin: 10px 0;
+    }
+
+    .merge-order {
+      display: none;
+      margin: 18px 0;
+    }
+
+    .merge-order.visible {
+      display: grid;
+      gap: 10px;
+    }
+
+    .merge-order label {
+      display: grid;
+      gap: 8px;
+      color: var(--muted);
+    }
+
+    .merge-order input {
+      width: min(320px, 100%);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      font: 16px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--ink);
+      background: white;
+    }
+
+    .registration {
+      display: none;
+      margin: 26px 0 0;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      font-family: system-ui, sans-serif;
+    }
+
+    .registration.visible {
+      display: block;
+    }
+
+    .registration h2 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      font-family: system-ui, sans-serif;
+    }
+
+    .registration p {
+      margin: 0 0 16px;
+      color: var(--muted);
+    }
+
+    .registration-fields {
+      display: grid;
+      gap: 14px;
+      max-width: 420px;
+    }
+
+    .registration label {
+      display: grid;
+      gap: 8px;
+      color: var(--muted);
+    }
+
+    .registration input {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      font: 16px/1.2 system-ui, sans-serif;
+      color: var(--ink);
+      background: white;
+    }
+
+    .registration-success {
+      display: none;
+      margin: 26px 0 0;
+      padding: 18px;
+      border: 1px solid #b8d7c4;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      font-family: system-ui, sans-serif;
+    }
+
+    .registration-success.visible {
+      display: block;
+    }
+
+    .registration-success h2 {
+      margin: 0 0 12px;
+      font-size: 22px;
+      font-family: system-ui, sans-serif;
+    }
+
+    .registration-success p {
+      margin: 0 0 10px;
+      color: var(--ink);
+    }
+
+    .registration-success strong {
+      font-weight: 700;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+
+    @media (max-width: 560px) {
+      .shell {
+        justify-content: flex-start;
+      }
+
+      button {
+        width: 100%;
+      }
+
+      .step-line {
+        display: grid;
+        gap: 6px;
+      }
     }
   </style>
 </head>
 
 <body>
   <main>
-    <section class="chat">
-      <h1>🐌 Orsi</h1>
+    <section class="shell" aria-live="polite">
+      <section id="main-view">
+        <h1 class="opening">Hello.
 
-      <p>
-        Hello. Choose the exact folder you would like me to inspect.
-      </p>
+I’m 🐌 Orsi.
 
-      <button id="choose-button" type="button">
-        Choose Folder
-      </button>
+I look after data.
 
-      <button id="resume-button" type="button">
-        Resume Existing Folder
-      </button>
+I’m too slow
 
-      <button id="confirm-button" type="button">
-        Inspect This Folder
-      </button>
+to panic. 🐌</h1>
 
-      <button id="boundary-button" type="button">
-        Inspect Large PDFs
-      </button>
+        <div class="actions">
+          <button id="choose-button" type="button">Choose Folder</button>
+          <button id="manual-button" class="secondary" type="button">Manual Actions</button>
+        </div>
+      </section>
 
-      <button id="split-button" type="button">
-        Create Split PDFs
-      </button>
+      <section id="manual-view" class="manual">
+        <h2>Manual Actions</h2>
 
-      <button id="review-split-button" type="button">
-        Review Split Inventory
-      </button>
+        <div class="actions">
+          <button id="manual-back-button" class="secondary" type="button">Back</button>
+        </div>
 
-      <div id="result"></div>
+        <div id="manual-actions" class="manual-grid">
+          <button type="button" data-action="merge">Merge PDFs</button>
+          <button type="button" data-action="split">Split PDF</button>
+          <button type="button" data-action="snapshot">Save Folder Snapshot</button>
+          <button type="button" data-action="info">File Information</button>
+          <button type="button" data-action="read">Read Documents</button>
+        </div>
+
+        <div id="manual-controls" class="manual-controls">
+          <p id="selected-action-text" class="selected-action"></p>
+
+          <div class="picker-row">
+            <button id="manual-picker-button" type="button">Choose files/folder</button>
+            <button id="change-action-button" class="secondary" type="button">Change Action</button>
+          </div>
+
+          <p id="manual-message" class="manual-message"></p>
+          <ol id="selected-items-list" class="selected-list"></ol>
+          <p id="selected-count" class="manual-count"></p>
+
+          <div id="merge-order-panel" class="merge-order">
+            <label>
+              Merge order:
+              <input id="merge-order-input" type="text" inputmode="numeric" autocomplete="off" placeholder="1,2,3">
+            </label>
+            <div class="picker-row">
+              <button id="listed-order-button" class="secondary" type="button">Use listed order</button>
+            </div>
+            <p id="merge-order-message" class="manual-message"></p>
+          </div>
+
+          <div id="merge-output-panel" class="merge-order">
+            <label>
+              Output path:
+              <input id="merge-output-input" type="text" autocomplete="off" placeholder="/path/to/merged.pdf">
+            </label>
+            <div class="picker-row">
+              <button id="merge-output-button" class="secondary" type="button">Choose output location</button>
+            </div>
+          </div>
+
+          <button id="manual-run-button" type="button"></button>
+
+          <div id="manual-report-panel" class="report">
+            <h2>Manual action result</h2>
+            <pre id="manual-report-text"></pre>
+          </div>
+        </div>
+
+        <input id="manual-file-input" class="hidden-input" type="file">
+      </section>
+
+      <section id="status-panel" class="status">
+        <p id="calm-text" class="calm"></p>
+        <p id="folder-text" class="folder"></p>
+
+        <div class="progress">
+          <div class="step-line">
+            <span id="step-text"></span>
+            <span id="count-text"></span>
+          </div>
+          <div class="bar" aria-hidden="true">
+            <div id="bar-fill" class="bar-fill"></div>
+          </div>
+          <p id="message-text" class="message"></p>
+        </div>
+
+        <div id="report-panel" class="report">
+          <h2>Folder report</h2>
+          <pre id="report-text"></pre>
+        </div>
+
+        <div id="registration-panel" class="registration">
+          <h2>Register this folder</h2>
+          <p>Stage 1 is complete. Give this folder a short code and a display name so it can continue as a managed folder.</p>
+          <div class="registration-fields">
+            <label>
+              Folder code
+              <input id="folder-code-input" type="text" maxlength="4" autocomplete="off" placeholder="BK">
+            </label>
+            <label>
+              Display name
+              <input id="display-name-input" type="text" autocomplete="off" placeholder="Bank documents">
+            </label>
+            <button id="register-folder-button" type="button">Register folder</button>
+            <p id="registration-message" class="message"></p>
+          </div>
+        </div>
+
+        <div id="registration-success-panel" class="registration-success">
+          <h2>✅ Stage 1 Complete</h2>
+          <p>This folder has been successfully registered as a managed folder.</p>
+          <p><strong>Folder Code:</strong> <span id="registered-folder-code"></span></p>
+          <p><strong>Display Name:</strong> <span id="registered-display-name"></span></p>
+          <p><strong>Ready for Stage 2.</strong></p>
+        </div>
+      </section>
     </section>
   </main>
 
   <script>
     const chooseButton = document.getElementById("choose-button");
-    const resumeButton = document.getElementById("resume-button");
-    const confirmButton = document.getElementById("confirm-button");
-    const boundaryButton = document.getElementById("boundary-button");
-    const splitButton = document.getElementById("split-button");
-    const reviewSplitButton =
-      document.getElementById("review-split-button");
-    const resultBox = document.getElementById("result");
+    const manualButton = document.getElementById("manual-button");
+    const mainView = document.getElementById("main-view");
+    const manualView = document.getElementById("manual-view");
+    const manualBackButton = document.getElementById("manual-back-button");
+    const manualActions = document.getElementById("manual-actions");
+    const manualControls = document.getElementById("manual-controls");
+    const selectedActionText =
+      document.getElementById("selected-action-text");
+    const manualPickerButton =
+      document.getElementById("manual-picker-button");
+    const changeActionButton =
+      document.getElementById("change-action-button");
+    const manualMessage = document.getElementById("manual-message");
+    const selectedItemsList =
+      document.getElementById("selected-items-list");
+    const selectedCount = document.getElementById("selected-count");
+    const mergeOrderPanel = document.getElementById("merge-order-panel");
+    const mergeOrderInput = document.getElementById("merge-order-input");
+    const listedOrderButton = document.getElementById("listed-order-button");
+    const mergeOrderMessage =
+      document.getElementById("merge-order-message");
+    const mergeOutputPanel = document.getElementById("merge-output-panel");
+    const mergeOutputInput = document.getElementById("merge-output-input");
+    const mergeOutputButton = document.getElementById("merge-output-button");
+    const manualRunButton = document.getElementById("manual-run-button");
+    const manualReportPanel =
+      document.getElementById("manual-report-panel");
+    const manualReportText = document.getElementById("manual-report-text");
+    const manualFileInput = document.getElementById("manual-file-input");
+    const statusPanel = document.getElementById("status-panel");
+    const calmText = document.getElementById("calm-text");
+    const folderText = document.getElementById("folder-text");
+    const stepText = document.getElementById("step-text");
+    const countText = document.getElementById("count-text");
+    const messageText = document.getElementById("message-text");
+    const barFill = document.getElementById("bar-fill");
+    const reportPanel = document.getElementById("report-panel");
+    const reportText = document.getElementById("report-text");
+    const registrationPanel = document.getElementById("registration-panel");
+    const folderCodeInput = document.getElementById("folder-code-input");
+    const displayNameInput = document.getElementById("display-name-input");
+    const registerFolderButton =
+      document.getElementById("register-folder-button");
+    const registrationMessage =
+      document.getElementById("registration-message");
+    const registrationSuccessPanel =
+      document.getElementById("registration-success-panel");
+    const registeredFolderCode =
+      document.getElementById("registered-folder-code");
+    const registeredDisplayName =
+      document.getElementById("registered-display-name");
 
+    const totalStages = 9;
+    const stageDisplayNames = {
+      1: "Inspection Preview",
+      2: "Initial Inventory",
+      3: "PDF Page Evidence",
+      4: "Folder Knowledge",
+      5: "Document Taxonomy",
+      6: "Enriched Inventory",
+      7: "Document Boundaries",
+      8: "Split Documents",
+      9: "Folder Report"
+    };
     let selectedFolder = "";
-    let boundaryCandidates = [];
-    let boundaryResults = [];
+    let pollTimer = null;
+    let selectedManualAction = null;
+    let selectedManualItems = [];
+    let selectedManagedFolderStatus = { managed: false };
 
-    function formatDuration(seconds) {
-      if (seconds < 60) {
-        return `about ${seconds} seconds`;
+    const manualActionConfig = {
+      merge: {
+        label: "Merge PDFs",
+        pickerLabel: "Choose PDF files",
+        accept: "application/pdf,.pdf",
+        multiple: true,
+        directory: false
+      },
+      split: {
+        label: "Split PDF",
+        pickerLabel: "Choose a PDF file",
+        accept: "application/pdf,.pdf",
+        multiple: false,
+        directory: false
+      },
+      snapshot: {
+        label: "Save Folder Snapshot",
+        pickerLabel: "Choose a folder",
+        accept: "",
+        multiple: false,
+        directory: true
+      },
+      info: {
+        label: "File Information",
+        pickerLabel: "Choose a file",
+        accept: "",
+        multiple: false,
+        directory: false
+      },
+      read: {
+        label: "Read Documents",
+        pickerLabel: "Choose files",
+        accept: "",
+        multiple: true,
+        directory: false
       }
+    };
 
-      const minutes = Math.ceil(seconds / 60);
-
-      return `about ${minutes} minute${minutes === 1 ? "" : "s"}`;
+    function showPanel() {
+      statusPanel.classList.add("visible");
     }
 
-    function formatTypes(fileTypes) {
-      return Object.entries(fileTypes)
-        .map(([type, count]) => `• ${type}: ${count}`)
-        .join("\n");
-    }
-
-    function formatMegabytes(sizeBytes) {
-      return `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
-    }
-
-    function formatBoundaryCandidates(candidates) {
-      if (!candidates || candidates.length === 0) {
-        return "";
-      }
-
-      return candidates
-        .slice(0, 10)
-        .map((candidate) => {
-          const reasons =
-            candidate.boundary_candidate_reasons.join(", ");
-
-          return `• ${candidate.original_filename} — ${reasons}`;
-        })
-        .join("\n");
-    }
-
-    function hideWorkflowButtons() {
-      confirmButton.style.display = "none";
-      boundaryButton.style.display = "none";
-      splitButton.style.display = "none";
-      reviewSplitButton.style.display = "none";
-    }
-
-    function resetWorkflowState() {
+    function resetView() {
+      stopPolling();
       selectedFolder = "";
-      boundaryCandidates = [];
-      boundaryResults = [];
-      hideWorkflowButtons();
+      selectedManagedFolderStatus = { managed: false };
+      calmText.className = "calm";
+      calmText.textContent = "";
+      folderText.textContent = "";
+      stepText.textContent = "";
+      countText.textContent = "";
+      messageText.textContent = "";
+      barFill.style.width = "0%";
+      reportText.textContent = "";
+      reportPanel.classList.remove("visible");
+      registrationPanel.classList.remove("visible");
+      folderCodeInput.value = "";
+      displayNameInput.value = "";
+      registrationMessage.className = "message";
+      registrationMessage.textContent = "";
+      registrationSuccessPanel.classList.remove("visible");
+      registeredFolderCode.textContent = "";
+      registeredDisplayName.textContent = "";
+      statusPanel.classList.remove("visible");
     }
 
-    function formatCompletedSteps(data) {
-      const labels = {
-        folder_preview: "Folder preview",
-        inventory: "Inventory created",
-        boundary_detection: "Boundary detection completed",
-        document_split: "Split documents created"
-      };
+    function showMainView() {
+      mainView.style.display = "block";
+      manualView.classList.remove("visible");
+      clearManualState();
+    }
 
-      const completed = (data.completed_steps || [])
-        .map(step => labels[step])
+    function showManualView() {
+      stopPolling();
+      mainView.style.display = "none";
+      statusPanel.classList.remove("visible");
+      reportPanel.classList.remove("visible");
+      registrationPanel.classList.remove("visible");
+      registrationSuccessPanel.classList.remove("visible");
+      manualView.classList.add("visible");
+      clearManualState();
+      updateManualActionAvailability();
+      refreshManagedFolderStatus();
+    }
+
+    function clearManualState() {
+      selectedManualAction = null;
+      selectedManualItems = [];
+      manualControls.classList.remove("visible");
+      manualActions.style.display = "grid";
+      selectedActionText.textContent = "";
+      manualMessage.className = "manual-message";
+      manualMessage.textContent = "";
+      selectedItemsList.innerHTML = "";
+      selectedCount.textContent = "";
+      mergeOrderPanel.classList.remove("visible");
+      mergeOrderInput.value = "";
+      mergeOrderMessage.className = "manual-message";
+      mergeOrderMessage.textContent = "";
+      mergeOutputPanel.classList.remove("visible");
+      mergeOutputInput.value = "";
+      manualRunButton.textContent = "";
+      manualRunButton.style.display = "none";
+      manualReportPanel.classList.remove("visible");
+      manualReportText.textContent = "";
+      manualFileInput.value = "";
+      manualFileInput.removeAttribute("accept");
+      manualFileInput.multiple = false;
+      manualFileInput.webkitdirectory = false;
+    }
+
+    async function selectManualAction(actionKey) {
+      if (actionKey === "info" && !(await selectedFolderIsManaged())) {
+        manualMessage.className = "manual-message error";
+        manualMessage.textContent =
+          "File Information is available only inside registered managed folders.";
+        return;
+      }
+
+      selectedManualAction = actionKey;
+      selectedManualItems = [];
+      const config = manualActionConfig[actionKey];
+
+      manualActions.style.display = "none";
+      manualControls.classList.add("visible");
+      selectedActionText.textContent = `Selected action: ${config.label}`;
+      manualPickerButton.textContent = "Choose files/folder";
+      manualRunButton.textContent = config.label;
+      manualRunButton.style.display = "none";
+      manualMessage.className = "manual-message";
+      manualMessage.textContent = "";
+      selectedItemsList.innerHTML = "";
+      selectedCount.textContent = "";
+      mergeOrderPanel.classList.toggle("visible", actionKey === "merge");
+      mergeOutputPanel.classList.toggle("visible", actionKey === "merge");
+      mergeOrderInput.value = "";
+      mergeOrderMessage.textContent = "";
+      mergeOutputInput.value = "";
+      manualReportPanel.classList.remove("visible");
+      manualReportText.textContent = "";
+      configureManualFileInput(config);
+    }
+
+    function configureManualFileInput(config) {
+      manualFileInput.value = "";
+      manualFileInput.multiple = config.multiple;
+      manualFileInput.webkitdirectory = config.directory;
+
+      if (config.accept) {
+        manualFileInput.setAttribute("accept", config.accept);
+      } else {
+        manualFileInput.removeAttribute("accept");
+      }
+    }
+
+    function displayPath(file) {
+      if (file.webkitRelativePath) {
+        return file.webkitRelativePath;
+      }
+
+      return file.path || file.name;
+    }
+
+    function selectedFolderName(files) {
+      const firstPath = files[0]?.webkitRelativePath || "";
+
+      if (!firstPath.includes("/")) {
+        return files[0]?.name || "Selected folder";
+      }
+
+      return firstPath.split("/")[0];
+    }
+
+    function updateSelectedItems(files) {
+      if (!selectedManualAction) {
+        return;
+      }
+
+      if (
+        selectedManualAction === "snapshot"
+        && files.length > 0
+      ) {
+        selectedManualItems = [selectedFolderName(files)];
+      } else {
+        selectedManualItems = files.map(displayPath);
+      }
+
+      manualMessage.className = "manual-message";
+      manualMessage.textContent = "";
+      renderSelectedManualItems();
+    }
+
+    function renderSelectedManualItems() {
+      selectedItemsList.innerHTML = "";
+      selectedManualItems.forEach((item) => {
+        const entry = document.createElement("li");
+        entry.textContent = item;
+        selectedItemsList.appendChild(entry);
+      });
+
+      selectedCount.textContent = `Selected items: ${selectedManualItems.length}`;
+      manualRunButton.style.display = selectedManualItems.length > 0
+        ? "inline-block"
+        : "none";
+
+      if (selectedManualAction === "merge") {
+        mergeOrderInput.value = selectedManualItems
+          .map((_, index) => index + 1)
+          .join(",");
+        validateMergeOrder();
+      }
+
+      updateManualRunVisibility();
+    }
+
+    function setSelectedManualItems(items) {
+      selectedManualItems = items;
+      manualReportPanel.classList.remove("visible");
+      manualReportText.textContent = "";
+      renderSelectedManualItems();
+    }
+
+    async function selectedFolderIsManaged() {
+      const status = await refreshManagedFolderStatus();
+      return status.managed === true;
+    }
+
+    function updateManualActionAvailability() {
+      manualActions
+        .querySelectorAll("button[data-action='info']")
+        .forEach((button) => {
+          button.disabled = selectedManagedFolderStatus.managed !== true;
+          button.title = button.disabled
+            ? "File Information is available after folder registration."
+            : "";
+        });
+    }
+
+    async function refreshManagedFolderStatus() {
+      if (!selectedFolder) {
+        selectedManagedFolderStatus = { managed: false };
+        updateManualActionAvailability();
+        return selectedManagedFolderStatus;
+      }
+
+      try {
+        selectedManagedFolderStatus = await postJson("/api/managed-folder/status", {
+          folder_path: selectedFolder
+        });
+      } catch {
+        selectedManagedFolderStatus = { managed: false };
+      }
+
+      updateManualActionAvailability();
+      return selectedManagedFolderStatus;
+    }
+
+    function parseMergeOrder() {
+      return mergeOrderInput.value
+        .split(",")
+        .map((part) => part.trim())
         .filter(Boolean);
+    }
 
-      if (completed.length === 0) {
-        return "Completed:\n• Nothing yet";
+    function validateMergeOrder() {
+      if (selectedManualAction !== "merge") {
+        return true;
       }
 
-      return `Completed:\n${completed.map(step => `• ${step}`).join("\n")}`;
-    }
+      const count = selectedManualItems.length;
+      const parts = parseMergeOrder();
+      const numbers = parts.map(Number);
+      const expected = Array.from({ length: count }, (_, index) => index + 1);
 
-    function nextStepText(nextStep) {
-      const labels = {
-        start_preview: "Create the folder preview.",
-        create_inventory: "Create the inventory.",
-        detect_boundaries: "Inspect large or multi-page PDFs.",
-        split_documents: "Create split PDFs.",
-        review_split_inventory: "Review the split inventory."
-      };
+      mergeOrderMessage.className = "manual-message";
 
-      return labels[nextStep] || "Choose the next action.";
-    }
-
-    function formatResumeStatus(data) {
-      let report =
-`Resumed folder:
-${data.target_folder}
-
-${formatCompletedSteps(data)}
-
-Inventory rows: ${data.inventory_rows}
-Boundary-inspected rows: ${data.boundary_rows}
-Possible multiple-document PDFs: ${data.multiple_document_rows}`;
-
-      if (data.split_completed) {
-        report +=
-`\nSplit files indexed: ${data.split_inventory_rows}`;
+      if (count === 0) {
+        mergeOrderMessage.textContent = "";
+        return false;
       }
 
-      return `${report}\n\nNext:\n${nextStepText(data.next_step)}`;
+      if (
+        parts.length !== count
+        || numbers.some((number) => !Number.isInteger(number))
+      ) {
+        mergeOrderMessage.className = "manual-message error";
+        mergeOrderMessage.textContent =
+          `Enter each index number once: ${expected.join(",")}.`;
+        return false;
+      }
+
+      const unique = new Set(numbers);
+
+      if (unique.size !== numbers.length) {
+        mergeOrderMessage.className = "manual-message error";
+        mergeOrderMessage.textContent = "Each index number can be used only once.";
+        return false;
+      }
+
+      const invalid = numbers.filter(
+        (number) => number < 1 || number > count
+      );
+
+      if (invalid.length > 0) {
+        mergeOrderMessage.className = "manual-message error";
+        mergeOrderMessage.textContent =
+          `Only existing index numbers are allowed: ${expected.join(",")}.`;
+        return false;
+      }
+
+      const missing = expected.filter((number) => !unique.has(number));
+
+      if (missing.length > 0) {
+        mergeOrderMessage.className = "manual-message error";
+        mergeOrderMessage.textContent =
+          `Missing index number${missing.length === 1 ? "" : "s"}: ${missing.join(",")}.`;
+        return false;
+      }
+
+      mergeOrderMessage.textContent = "Merge order looks ready.";
+      return true;
     }
 
-    function restoreButtonForNextStep(nextStep) {
-      hideWorkflowButtons();
+    function mergeOrderNumbers() {
+      return parseMergeOrder().map(Number);
+    }
 
-      if (nextStep === "create_inventory") {
-        confirmButton.style.display = "inline-block";
-      } else if (nextStep === "detect_boundaries") {
-        boundaryButton.style.display = "inline-block";
-      } else if (nextStep === "split_documents") {
-        splitButton.style.display = "inline-block";
-      } else if (nextStep === "review_split_inventory") {
-        reviewSplitButton.style.display = "inline-block";
+    function updateManualRunVisibility() {
+      const hasItems = selectedManualItems.length > 0;
+      const hasOutput = selectedManualAction !== "merge"
+        || mergeOutputInput.value.trim() !== "";
+      manualRunButton.style.display = hasItems && hasOutput
+        ? "inline-block"
+        : "none";
+    }
+
+    function renderManualResult(text, isError = false) {
+      manualReportText.textContent = text;
+      manualReportPanel.classList.add("visible");
+      manualMessage.className = isError
+        ? "manual-message error"
+        : "manual-message";
+    }
+
+    function valueOrUnavailable(value) {
+      return value === null || value === undefined || value === ""
+        ? "(unavailable)"
+        : value;
+    }
+
+    function formatFileInformation(info) {
+      const filesystem = info.filesystem || {};
+      const inventory = info.inventory || {};
+      const match = info.inventory_match || {};
+      const evidence = info.ocr_page_evidence || {};
+      const pages = evidence.page_level_evidence || [];
+      const pageSummary = pages.length > 0
+        ? pages.map((page) => {
+          const keywords = (page.keywords || []).slice(0, 6).join("; ");
+          const markers = (page.page_markers || []).join("; ");
+          return `Page ${page.page_number}
+  Text source: ${valueOrUnavailable(page.text_source)}
+  Tokens read: ${valueOrUnavailable(page.tokens_read)}
+  Page markers: ${markers || "(unavailable)"}
+  Keywords: ${keywords || "(unavailable)"}`;
+        }).join("\n\n")
+        : "(unavailable)";
+
+      return `File Information
+
+Filesystem
+Current filename: ${valueOrUnavailable(filesystem.current_filename)}
+Current path: ${valueOrUnavailable(filesystem.current_path)}
+File size: ${valueOrUnavailable(filesystem.size_bytes)}
+
+Inventory
+Inventory source: ${valueOrUnavailable(match.inventory_source)}
+Match strategy: ${valueOrUnavailable(match.match_strategy)}
+Original filename: ${valueOrUnavailable(inventory.original_filename)}
+Page count: ${valueOrUnavailable(inventory.page_count)}
+Issuer: ${valueOrUnavailable(inventory.issuer)}
+Document type: ${valueOrUnavailable(inventory.document_type)}
+
+OCR Page Evidence
+Evidence path: ${valueOrUnavailable(evidence.evidence_path)}
+Page markers: ${((evidence.page_markers || []).join("; ")) || "(unavailable)"}
+Keywords: ${((evidence.keywords || []).slice(0, 20).join("; ")) || "(unavailable)"}
+Repeated phrases: ${((evidence.repeated_phrases || []).slice(0, 20).join("; ")) || "(unavailable)"}
+
+Page-level evidence
+${pageSummary}`;
+    }
+
+    function stopPolling() {
+      if (pollTimer !== null) {
+        clearInterval(pollTimer);
+        pollTimer = null;
       }
     }
 
-    chooseButton.addEventListener("click", async () => {
-      chooseButton.disabled = true;
-      chooseButton.textContent = "Opening folder chooser…";
+    async function postJson(url, body) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await response.json();
 
-      resetWorkflowState();
+      if (!response.ok) {
+        throw new Error(data.detail || "Something did not settle.");
+      }
 
-      resultBox.className = "";
-      resultBox.textContent = "";
+      return data;
+    }
 
-      try {
-        const response = await fetch("/api/choose-folder", {
-          method: "POST"
-        });
+    function progressPercent(state) {
+      const completed = Array.isArray(state.completed_stages)
+        ? state.completed_stages.length
+        : 0;
+      const current = Number.isInteger(state.current_stage)
+        ? state.current_stage
+        : completed;
 
-        const data = await response.json();
+      if (state.status === "completed") {
+        return 100;
+      }
 
-        if (!response.ok) {
-          throw new Error(
-            data.detail || "Folder preview failed."
-          );
-        }
+      return Math.max(0, Math.min(100, ((current - 1) / totalStages) * 100));
+    }
 
-        selectedFolder = data.target_folder;
+    function renderProgress(state) {
+      showPanel();
+      calmText.className = "calm";
+      folderText.textContent = selectedFolder;
 
-        resultBox.textContent =
-`Folder selected:
-${data.target_folder}
+      const currentStage = Number.isInteger(state.current_stage)
+        ? state.current_stage
+        : 0;
+      const completed = Array.isArray(state.completed_stages)
+        ? state.completed_stages.length
+        : 0;
 
-Quick preview:
-• Files: ${data.files_found}
-• Folders: ${data.folders_found}
+      stepText.textContent = currentStage > 0
+        ? `Step ${currentStage} of ${totalStages} — ${stageDisplayNames[currentStage] || ""}`
+        : "";
+      countText.textContent = `${completed} finished`;
+      messageText.textContent = state.stage_message || "";
+      barFill.style.width = `${progressPercent(state)}%`;
 
-File types:
-${formatTypes(data.file_types) || "• No files found"}
+      if (state.status === "running") {
+        calmText.textContent = "Your data is calming down. 🐌";
+        chooseButton.disabled = true;
+        chooseButton.textContent = "🐌 Orsi is looking after it";
+        return;
+      }
 
-I created:
-${data.folder_tree_path}
-
-A full inspection is estimated to take ${formatDuration(data.estimated_seconds)}.
-
-Shall I inspect this folder and create the full inventory?`;
-
-        confirmButton.style.display = "inline-block";
-
-      } catch (error) {
-        resultBox.className = "error";
-        resultBox.textContent = error.message;
-
-      } finally {
+      if (state.status === "failed") {
+        calmText.className = "calm error";
+        calmText.textContent = "Something did not settle.";
+        messageText.textContent = state.error || "Stage 1 could not finish.";
         chooseButton.disabled = false;
-        chooseButton.textContent = "Choose Another Folder";
+        chooseButton.textContent = "Choose another folder";
+        stopPolling();
+        return;
       }
-    });
 
-    resumeButton.addEventListener("click", async () => {
-      resumeButton.disabled = true;
-      resumeButton.textContent = "Opening folder chooser…";
-
-      resetWorkflowState();
-
-      resultBox.className = "";
-      resultBox.textContent = "";
-
-      try {
-        const response = await fetch("/api/resume-folder", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            folder_path: ""
-          })
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            data.detail || "Resume failed."
-          );
+      if (state.status === "completed") {
+        calmText.textContent = "All calm.";
+        stepText.textContent =
+          `Step ${totalStages} of ${totalStages} — ${stageDisplayNames[totalStages]}`;
+        countText.textContent = `${totalStages} finished`;
+        barFill.style.width = "100%";
+        messageText.textContent = "The folder report is ready.";
+        renderReport(state.report_text || "");
+        if (!showRegistrationPanel(state)) {
+          chooseButton.disabled = true;
+          chooseButton.textContent = "Register this folder below";
         }
-
-        selectedFolder = data.target_folder;
-        boundaryCandidates = data.boundary_candidates || [];
-        boundaryResults = data.boundary_results || [];
-
-        resultBox.textContent = formatResumeStatus(data);
-        restoreButtonForNextStep(data.next_step);
-
-      } catch (error) {
-        resultBox.className = "error";
-        resultBox.textContent = error.message;
-
-      } finally {
-        resumeButton.disabled = false;
-        resumeButton.textContent = "Resume Existing Folder";
+        stopPolling();
       }
-    });
+    }
 
-    confirmButton.addEventListener("click", async () => {
+    function renderReport(text) {
+      if (!text) {
+        reportText.textContent = "The folder report is complete, but no report text was returned.";
+      } else {
+        reportText.textContent = text;
+      }
+      reportPanel.classList.add("visible");
+    }
+
+    function showRegistrationSuccess(registration) {
+      selectedManagedFolderStatus = {
+        managed: true,
+        folder_code: registration.folder_code || "",
+        display_name: registration.display_name || "",
+        folder_uuid: registration.folder_uuid || ""
+      };
+      registrationPanel.classList.remove("visible");
+      registrationSuccessPanel.classList.add("visible");
+      registeredFolderCode.textContent = registration.folder_code || "";
+      registeredDisplayName.textContent = registration.display_name || "";
+      messageText.textContent = "This folder is registered and ready for Stage 2.";
+      chooseButton.disabled = false;
+      chooseButton.textContent = "Choose another folder";
+      updateManualActionAvailability();
+    }
+
+    function showRegistrationPanel(state = {}) {
+      const existingRegistration =
+        state.registration
+        || (
+          selectedManagedFolderStatus.managed
+            ? selectedManagedFolderStatus
+            : null
+        );
+
+      if (existingRegistration) {
+        showRegistrationSuccess(existingRegistration);
+        return true;
+      }
+
+      registrationSuccessPanel.classList.remove("visible");
+      registrationPanel.classList.add("visible");
+      registrationMessage.className = "message";
+      registrationMessage.textContent = "Ready for registration.";
+      registerFolderButton.disabled = false;
+      return false;
+    }
+
+    async function pollProgress() {
       if (!selectedFolder) {
         return;
       }
 
+      try {
+        const state = await postJson("/api/stage1/progress", {
+          folder_path: selectedFolder
+        });
+        renderProgress(state);
+      } catch (error) {
+        stopPolling();
+        showPanel();
+        calmText.className = "calm error";
+        calmText.textContent = "Something did not settle.";
+        messageText.textContent = error.message;
+        chooseButton.disabled = false;
+        chooseButton.textContent = "Choose another folder";
+      }
+    }
+
+    function startPolling() {
+      stopPolling();
+      pollTimer = setInterval(pollProgress, 1000);
+    }
+
+    async function beginStage1(nextStage) {
+      const state = await postJson("/api/stage1/start", {
+        folder_path: selectedFolder,
+        resume_from_stage: nextStage || null
+      });
+      renderProgress(state);
+
+      if (state.status === "running") {
+        startPolling();
+      }
+    }
+
+    chooseButton.addEventListener("click", async () => {
+      resetView();
+      showPanel();
+      calmText.textContent = "Opening the folder chooser.";
       chooseButton.disabled = true;
-      confirmButton.disabled = true;
-      confirmButton.textContent = "Orsi is inspecting…";
-
-      boundaryButton.style.display = "none";
-      splitButton.style.display = "none";
-
-      boundaryCandidates = [];
-      boundaryResults = [];
-
-      resultBox.className = "";
+      chooseButton.textContent = "Choosing";
 
       try {
-        const response = await fetch("/api/inspect-folder", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            folder_path: selectedFolder
-          })
+        const chosen = await fetch("/api/choose-folder", {
+          method: "POST"
+        });
+        const chosenData = await chosen.json();
+
+        if (!chosen.ok) {
+          throw new Error(chosenData.detail || "Folder selection did not finish.");
+        }
+
+        selectedFolder = chosenData.folder_path;
+        folderText.textContent = selectedFolder;
+
+        const status = await postJson("/api/stage1/status", {
+          folder_path: selectedFolder
         });
 
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            data.detail || "Inspection failed."
-          );
+        if (status.next_stage === null) {
+          renderProgress({
+            status: "completed",
+            current_stage: totalStages,
+            stage_message: "The folder report is ready.",
+            completed_stages: Array.from({ length: totalStages }, (_, index) => index + 1),
+            report_text: status.report_text || "",
+            registration: status.registration || null
+          });
+          return;
         }
 
-        boundaryCandidates = data.boundary_candidates || [];
-
-        let pdfReport =
-`PDF report:
-• PDFs: ${data.pdf_count}
-• Total PDF pages: ${data.total_pdf_pages}
-• Unreadable PDFs: ${data.unreadable_pdf_count}`;
-
-        if (data.largest_pdf) {
-          pdfReport +=
-`\n• Largest PDF: ${data.largest_pdf.original_filename}
-  ${data.largest_pdf.page_count ?? "unknown"} pages, ${formatMegabytes(data.largest_pdf.size_bytes)}`;
-        }
-
-        let boundaryReport = "";
-
-        if (data.boundary_candidate_count > 0) {
-          boundaryReport =
-`\n\nI found ${data.boundary_candidate_count} large or multi-page PDF${data.boundary_candidate_count === 1 ? "" : "s"} that may contain more than one document unit.
-
-Candidates:
-${formatBoundaryCandidates(boundaryCandidates)}
-
-Would you like me to inspect them?`;
-
-          boundaryButton.style.display = "inline-block";
-
-        } else {
-          boundaryReport =
-`\n\nI did not find any large or multi-page PDFs that need boundary inspection.`;
-        }
-
-        resultBox.textContent =
-`Inspection finished.
-
-Folder:
-${data.target_folder}
-
-Files indexed: ${data.files_indexed}
-Folders found: ${data.folders_found}
-
-File types:
-${formatTypes(data.file_types) || "• No files found"}
-
-${pdfReport}
-
-Created:
-${data.inventory_path}
-${data.folder_tree_path}${boundaryReport}`;
-
+        await beginStage1(status.next_stage);
       } catch (error) {
-        resultBox.className = "error";
-        resultBox.textContent = error.message;
-
-      } finally {
+        stopPolling();
+        showPanel();
+        calmText.className = "calm error";
+        calmText.textContent = "Something did not settle.";
+        messageText.textContent = error.message;
         chooseButton.disabled = false;
-        confirmButton.disabled = false;
-        confirmButton.textContent = "Inspect This Folder";
+        chooseButton.textContent = "Choose another folder";
       }
     });
 
-    boundaryButton.addEventListener("click", async () => {
-      const pdfPaths = boundaryCandidates.map(
-        candidate => candidate.current_path
-      );
+    manualButton.addEventListener("click", () => {
+      showManualView();
+    });
 
-      if (pdfPaths.length === 0) {
+    registerFolderButton.addEventListener("click", async () => {
+      if (!selectedFolder) {
         return;
       }
 
-      boundaryButton.disabled = true;
-      boundaryButton.textContent =
-        "Orsi is inspecting boundaries…";
+      const folderCode = folderCodeInput.value.trim();
+      const displayName = displayNameInput.value.trim();
 
-      splitButton.style.display = "none";
-      boundaryResults = [];
-
-      resultBox.className = "";
-
-      try {
-        const response = await fetch(
-          "/api/detect-boundaries",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              target_folder: selectedFolder,
-              pdf_paths: pdfPaths
-            })
-          }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            data.detail || "Boundary inspection failed."
-          );
-        }
-
-        boundaryResults = data.results || [];
-
-        const successful = boundaryResults.filter(
-          item => !item.error
-        );
-
-        const multipleDocuments = successful.filter(
-          item =>
-            item.boundary_result &&
-            item.boundary_result.document_count > 1
-        );
-
-        const errors = boundaryResults.filter(
-          item => item.error
-        );
-
-        let report =
-`Boundary inspection finished.
-
-PDFs inspected: ${data.pdfs_processed}
-PDFs containing possible multiple document units: ${multipleDocuments.length}`;
-
-        if (multipleDocuments.length > 0) {
-          report += "\n\nDetected:";
-
-          for (const item of multipleDocuments) {
-            const ranges = item.boundary_result.documents
-              .map((document) =>
-                `pages ${document.start_page}-${document.end_page}`
-              )
-              .join(" | ");
-
-            report +=
-`\n• ${item.filename}: ${item.boundary_result.document_count} units — ${ranges}`;
-          }
-
-          report +=
-`\n\nWould you like me to create separate PDF files for these detected document units?
-
-The original PDFs will remain unchanged.`;
-
-          splitButton.style.display = "inline-block";
-        }
-
-        if (errors.length > 0) {
-          report +=
-`\n\nFiles that could not be inspected: ${errors.length}`;
-        }
-
-        resultBox.textContent += `\n\n${report}`;
-        boundaryButton.style.display = "none";
-
-      } catch (error) {
-        resultBox.className = "error";
-        resultBox.textContent += `\n\n${error.message}`;
-
-      } finally {
-        boundaryButton.disabled = false;
-        boundaryButton.textContent = "Inspect Large PDFs";
-      }
-    });
-
-    splitButton.addEventListener("click", async () => {
-      if (!selectedFolder || boundaryResults.length === 0) {
+      if (!folderCode || !displayName) {
+        registrationMessage.className = "message error";
+        registrationMessage.textContent =
+          "Enter both a folder code and a display name.";
         return;
       }
 
-      splitButton.disabled = true;
-      splitButton.textContent = "Orsi is creating split PDFs…";
-
-      resultBox.className = "";
+      registerFolderButton.disabled = true;
+      registrationMessage.className = "message";
+      registrationMessage.textContent = "Registering this folder...";
 
       try {
-        const response = await fetch(
-          "/api/split-documents",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              target_folder: selectedFolder,
-              boundary_results: boundaryResults
-            })
-          }
-        );
+        const result = await postJson("/api/stage1/register-managed-folder", {
+          folder_path: selectedFolder,
+          folder_code: folderCode,
+          display_name: displayName
+        });
 
-        const data = await response.json();
+        registrationMessage.textContent =
+          `Managed folder ready. Code: ${result.folder_code}.`;
+        showRegistrationSuccess(result);
+        renderReport(`${reportText.textContent}
 
-        if (!response.ok) {
-          throw new Error(
-            data.detail || "PDF splitting failed."
-          );
-        }
+Managed folder registration
+Folder code: ${result.folder_code}
+Display name: ${result.display_name}
+Folder identity: ${result.folder_identity_path}
+Registry: ${result.registry_path}
 
-        let report =
-`Document split finished.
-
-Source PDFs split: ${data.source_pdfs_split}
-New PDF files created: ${data.split_files_created}
-Files indexed in the new inventory: ${data.files_indexed}
-
-Created folder:
-${data.split_folder}
-
-Created inventory:
-${data.inventory_path}`;
-
-        if (data.errors && data.errors.length > 0) {
-          report +=
-`\n\nFiles with errors: ${data.errors.length}`;
-        }
-
-        resultBox.textContent += `\n\n${report}`;
-        splitButton.style.display = "none";
-
+Ready for Stage 2.`.trim());
       } catch (error) {
-        resultBox.className = "error";
-        resultBox.textContent += `\n\n${error.message}`;
-
-      } finally {
-        splitButton.disabled = false;
-        splitButton.textContent = "Create Split PDFs";
+        registrationMessage.className = "message error";
+        registrationMessage.textContent = error.message;
+        registerFolderButton.disabled = false;
       }
     });
 
-    reviewSplitButton.addEventListener("click", () => {
-      resultBox.className = "";
-      resultBox.textContent +=
-        "\n\nThe split inventory is ready for review in the folder shown above.";
+    manualBackButton.addEventListener("click", () => {
+      showMainView();
+    });
+
+    manualActions.addEventListener("click", async (event) => {
+      const button = event.target.closest("button[data-action]");
+
+      if (!button) {
+        return;
+      }
+
+      await selectManualAction(button.dataset.action);
+    });
+
+    changeActionButton.addEventListener("click", () => {
+      clearManualState();
+    });
+
+    manualPickerButton.addEventListener("click", async () => {
+      if (!selectedManualAction) {
+        return;
+      }
+
+      if (selectedManualAction === "merge") {
+        manualPickerButton.disabled = true;
+        manualMessage.className = "manual-message";
+        manualMessage.textContent = "Opening the PDF chooser...";
+
+        try {
+          const data = await postJson("/api/manual/merge-pdfs/choose-files", {});
+          const pdfPaths = data.pdf_paths || [];
+
+          setSelectedManualItems(pdfPaths);
+          manualMessage.textContent = pdfPaths.length > 0
+            ? `Selected ${pdfPaths.length} PDF file${pdfPaths.length === 1 ? "" : "s"}.`
+            : "No PDF files were selected.";
+        } catch (error) {
+          manualMessage.className = "manual-message error";
+          manualMessage.textContent = error.message;
+        } finally {
+          manualPickerButton.disabled = false;
+        }
+        return;
+      }
+
+      if (selectedManualAction === "info") {
+        manualPickerButton.disabled = true;
+        manualMessage.className = "manual-message";
+        manualMessage.textContent = "Opening the file chooser...";
+
+        try {
+          const data = await postJson("/api/manual/file-information/choose-file", {
+            folder_path: selectedFolder
+          });
+          const filePath = data.selected_file_path || "";
+          setSelectedManualItems(filePath ? [filePath] : []);
+          manualMessage.textContent = filePath
+            ? "Selected one file."
+            : "No file was selected.";
+        } catch (error) {
+          manualMessage.className = "manual-message error";
+          manualMessage.textContent = error.message;
+        } finally {
+          manualPickerButton.disabled = false;
+        }
+        return;
+      }
+
+      manualFileInput.click();
+    });
+
+    manualFileInput.addEventListener("change", () => {
+      updateSelectedItems(Array.from(manualFileInput.files || []));
+    });
+
+    mergeOrderInput.addEventListener("input", () => {
+      validateMergeOrder();
+    });
+
+    listedOrderButton.addEventListener("click", () => {
+      mergeOrderInput.value = selectedManualItems
+        .map((_, index) => index + 1)
+        .join(",");
+      validateMergeOrder();
+    });
+
+    mergeOutputButton.addEventListener("click", () => {
+      postJson("/api/manual/merge-pdfs/choose-output", {})
+        .then((data) => {
+          mergeOutputInput.value = data.output_path || "";
+          updateManualRunVisibility();
+        })
+        .catch((error) => {
+          manualMessage.className = "manual-message error";
+          manualMessage.textContent = error.message;
+        });
+    });
+
+    mergeOutputInput.addEventListener("input", () => {
+      updateManualRunVisibility();
+    });
+
+    manualRunButton.addEventListener("click", async () => {
+      if (!selectedManualAction || selectedManualItems.length === 0) {
+        return;
+      }
+
+      if (selectedManualAction === "merge" && !validateMergeOrder()) {
+        return;
+      }
+
+      if (selectedManualAction === "merge") {
+        const outputPath = mergeOutputInput.value.trim();
+
+        if (!outputPath) {
+          manualMessage.className = "manual-message error";
+          manualMessage.textContent = "Choose an output path for the merged PDF.";
+          return;
+        }
+
+        manualRunButton.disabled = true;
+        manualMessage.className = "manual-message";
+        manualMessage.textContent = "Merging PDFs...";
+
+        try {
+          const result = await postJson("/api/manual/merge-pdfs", {
+            pdf_paths: selectedManualItems,
+            output_path: outputPath,
+            merge_order: mergeOrderNumbers()
+          });
+
+          const sourceList = (result.source_files || [])
+            .map((path, index) => `${index + 1}. ${path}`)
+            .join("\n");
+          const report =
+` ${result.success ? "Success" : "Could not merge PDFs"}
+
+${result.message}
+
+Output:
+${result.output_path || outputPath}
+
+Pages: ${result.page_count || 0}
+
+Sources:
+${sourceList || "No source files returned."}`;
+
+          renderManualResult(report.trim(), !result.success);
+          manualMessage.textContent = result.message;
+        } catch (error) {
+          renderManualResult(error.message, true);
+          manualMessage.textContent = error.message;
+        } finally {
+          manualRunButton.disabled = false;
+        }
+        return;
+      }
+
+      if (selectedManualAction === "info") {
+        manualRunButton.disabled = true;
+        manualMessage.className = "manual-message";
+        manualMessage.textContent = "Reading existing Orsi information...";
+
+        try {
+          const result = await postJson("/api/manual/file-information", {
+            selected_file_path: selectedManualItems[0]
+          });
+          renderManualResult(formatFileInformation(result));
+          manualMessage.textContent = "File information loaded.";
+        } catch (error) {
+          renderManualResult(error.message, true);
+          manualMessage.textContent = error.message;
+        } finally {
+          manualRunButton.disabled = false;
+        }
+        return;
+      }
+
+      manualMessage.className = "manual-message";
+      manualMessage.textContent = "Coming in the next milestone.";
     });
   </script>
 </body>

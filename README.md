@@ -1,213 +1,387 @@
-# Orsi
+# Orsi — AI File Steward
 
-> A local-first AI document stewardship platform that transforms large administrative document collections into reliable, structured knowledge while keeping all data under the user's control.
+> An AI-assisted document stewardship system for transforming large, unstructured PDF collections into organized, verifiable, and searchable archives.
 
 ---
 
 # Vision
 
-Orsi is a long-term AI software development project exploring how lightweight local AI systems can gradually organize, understand, and maintain large personal and professional document collections.
+Orsi is designed to help people manage large collections of scanned and digital documents through a combination of deterministic engineering and carefully applied artificial intelligence.
 
-Rather than replacing human judgment, Orsi builds reliable local knowledge that future AI systems can safely reason upon.
+Rather than relying entirely on AI, Orsi follows a **Ground Truth first** philosophy:
 
-The project focuses on creating reusable software components that combine deterministic Python, human oversight, and AI-assisted knowledge acquisition into a trustworthy document management system.
+- deterministic methods are preferred whenever possible
+- AI is used only where deterministic methods reach their limits
+- every AI-assisted decision remains inspectable
+- important operations remain transparent and reproducible
 
----
-
-# Why Orsi?
-
-Many people accumulate years of administrative documents that eventually become difficult to navigate.
-
-Typical collections include:
-
-- Bank statements
-- Contracts
-- Certificates
-- Invoices
-- Insurance documents
-- Government letters
-- Tax documents
-- Mixed scanned and digital PDFs
-- Multilingual document collections
-
-Searching manually is slow.
-
-Cloud services often require uploading sensitive personal information.
-
-Orsi is designed to work locally, allowing users to organize, understand, and maintain their own document collections while keeping complete control of their data.
+The project aims to make document organization trustworthy, scalable, and understandable rather than fully autonomous.
 
 ---
 
-# Design Philosophy
+# Current Project Status
 
-Orsi follows several engineering principles.
+Orsi is an actively developed application.
 
-- Local-first
-- Ground Truth before assumptions
-- Evidence before inference
-- One script = one responsibility
-- Small reusable components
-- Python validates before AI reasons
-- Human approval before permanent knowledge
-- Modular architecture over monolithic agents
+The current implementation includes:
 
-Reliability is valued over speed.
+- operational backend
+- web frontend
+- modular processing pipelines
+- action-based architecture
+- managed folder registration
+- document inventory generation
+- document boundary detection
+- document splitting
+- rename planning
+- rename execution
+- OCR integration
+- Gemini-assisted analysis
+- progress tracking
+- resume capability
+- manual operator tools
 
-Like a slow snail, Orsi quietly explores document collections, gradually transforming unstructured files into structured local knowledge with minimal human attention.
-
----
-
-# Current Capabilities
-
-The current development stage establishes Orsi's permanent document understanding foundation.
-
-Implemented capabilities include:
-
-- Folder inspection and workload estimation
-- Folder tree generation
-- Inventory generation
-- Full PDF page evidence extraction
-- AI-assisted folder understanding
-- Human-readable folder reports
-- Folder registration and identity management
-- Issuer specimen selection
-- Executable document layout learning
-- Permanent issuer layout knowledge
-- German document library integration
-- Reusable Actions and Pipelines architecture
-
-These components form reusable pipelines that can later support more advanced document processing and automation.
+The repository has evolved beyond a proof of concept into a functioning engineering platform.
 
 ---
 
-# Engineering Architecture
+# Core Design Principles
 
-Orsi is developed using a layered software architecture.
+## Ground Truth Before Assumptions
+
+Every engineering decision begins with verified information.
+
+The system prefers:
+
+- filesystem inspection
+- inventory records
+- metadata
+- deterministic parsing
+
+before invoking AI.
+
+Unknown information is treated as **unknown**, never guessed.
+
+---
+
+## AI as an Assistant
+
+Artificial intelligence assists the workflow.
+
+It does not replace engineering.
+
+AI is primarily used for:
+
+- semantic understanding
+- difficult document interpretation
+- classification
+- extraction where deterministic parsing is insufficient
+
+---
+
+## Modular Architecture
+
+Each processing step has one responsibility.
+
+The project separates:
+
+- Actions
+- Pipelines
+- Shared Services
+- API Layer
+- User Interface
+
+This allows workflows to evolve without tightly coupling components.
+
+---
+
+# Architecture
 
 ```
-Workbench
-        │
-        ▼
-Reusable Actions
-        │
-        ▼
-Reusable Pipelines
-        │
-        ▼
-Backend Orchestrator (future)
-        │
-        ▼
-Frontend (future)
+                Web Frontend
+                      │
+                      ▼
+                 Backend API
+                      │
+          ┌───────────┴───────────┐
+          │                       │
+      Manual Tools           Processing Pipelines
+          │                       │
+          ▼                       ▼
+      Action Modules ─────► Shared Services
+          │                       │
+          └───────────┬───────────┘
+                      ▼
+               AI Providers
+                OCR Services
+             Gemini Integration
+                      │
+                      ▼
+               Managed Documents
 ```
-
-New ideas are first explored in the Workbench.
-
-After validation, reusable logic is promoted into permanent **Actions**.
-
-Actions are assembled into reusable **Pipelines**.
-
-Future backend services will orchestrate pipelines automatically, while the frontend provides visualization, review, and human approval.
-
-This architecture allows the same Actions and Pipelines to be reused by future software projects.
-
----
-
-# AI Governance
-
-Artificial intelligence is one component of the system—not the system itself.
-
-Orsi follows a simple governance model:
-
-```
-AI proposes
-        │
-        ▼
-Python validates
-        │
-        ▼
-Human approves permanent knowledge
-        │
-        ▼
-Python executes
-```
-
-AI contributes knowledge.
-
-Python remains responsible for validation, execution, persistence, and system integrity.
-
-Human approval remains the boundary before permanent knowledge becomes part of the managed repository.
 
 ---
 
 # Repository Structure
 
 ```
-actions/
-    reusable business operations
+backend/
+    API
+    Actions
+    Pipelines
+    Shared Services
 
-pipelines/
-    reusable workflows composed from Actions
+frontend/
+    Web user interface
 
-shared/
-    shared infrastructure and AI utilities
-
-orsi/
-    application layer
-
-workbench/
-    experimental prototypes
+manual_tools/
+    User-invoked utilities
 
 docs/
-    methodology, architecture, indexes, and pipeline documentation
+    Engineering documentation
+
+tests/
+    Automated testing
+
+workbench/
+    Experimental development
+
+archive/
+    Historical implementations
 ```
-
-Experimental ideas are developed inside the Workbench.
-
-Only validated implementations are promoted into the permanent architecture.
 
 ---
 
-# Long-Term Direction
+# Main Features
 
-Orsi is currently developed as an engineering research project.
+## Managed Folders
 
-Its long-term goal is to become a lightweight local AI infrastructure capable of supporting administrative and professional workflows through reliable local knowledge.
+Orsi processes only registered folders.
+
+Each managed folder has a unique identity and metadata.
+
+This provides reproducible processing and prevents accidental operations on unrelated files.
+
+---
+
+## Inventory Generation
+
+The inventory serves as the canonical representation of documents inside a managed folder.
+
+Matching always prioritizes verified inventory information over heuristic filename matching.
+
+---
+
+## Document Boundary Detection
+
+Large PDF scans can be analysed to determine logical document boundaries.
+
+Detected boundaries become the basis for later splitting and classification.
+
+---
+
+## Document Splitting
+
+Documents can be separated into individual files using verified page boundaries.
+
+---
+
+## Rename Planning
+
+Before any files are renamed, Orsi generates a rename plan.
+
+The user can inspect the plan before execution.
+
+---
+
+## Rename Execution
+
+Approved rename plans are executed as deterministic filesystem operations.
+
+---
+
+## OCR Integration
+
+OCR data can be incorporated into processing workflows to improve downstream document understanding.
+
+---
+
+## Gemini Integration
+
+Gemini is used for document understanding tasks that cannot be solved reliably through deterministic methods alone.
+
+Typical use cases include:
+
+- semantic interpretation
+- difficult classification
+- structured extraction
+
+AI outputs remain reviewable.
+
+---
+
+# Manual Tools
+
+Manual tools allow users to perform focused operations without running an entire processing pipeline.
+
+Current tools include:
+
+## Merge PDFs
+
+Combines multiple PDF files into a single document.
+
+---
+
+## File Information
+
+Displays verified information about a managed file, including metadata and inventory-related information.
+
+---
+
+# Processing Pipeline
+
+A typical Stage 1 workflow is:
+
+```
+Register Folder
+
+↓
+
+Build Inventory
+
+↓
+
+OCR (optional)
+
+↓
+
+Boundary Detection
+
+↓
+
+Split Documents
+
+↓
+
+Classification
+
+↓
+
+Rename Planning
+
+↓
+
+User Review
+
+↓
+
+Rename Execution
+
+↓
+
+Complete
+```
+
+Each stage records progress and can be resumed if interrupted.
+
+---
+
+# AI Philosophy
+
+AI is deliberately constrained.
+
+The project follows three rules:
+
+1. Verify first.
+2. Ask AI only when necessary.
+3. Keep AI outputs inspectable.
+
+This balance provides better reliability than treating AI as an infallible decision maker.
+
+---
+
+# Development Philosophy
+
+The project follows several engineering principles.
+
+- One module, one responsibility.
+- Ground Truth before assumptions.
+- Small, testable components.
+- Explicit pipelines.
+- Human-reviewable AI decisions.
+- Reproducible processing.
+- Incremental development.
+
+---
+
+# Running the Project
+
+Typical development consists of:
+
+1. Install Python dependencies.
+2. Configure environment variables.
+3. Start the backend.
+4. Start the frontend.
+5. Register a managed folder.
+6. Execute processing pipelines or manual tools.
+
+(Refer to project documentation for environment-specific setup.)
+
+---
+
+# Testing
+
+The repository includes automated testing for core components.
+
+Testing focuses on:
+
+- actions
+- pipelines
+- shared services
+- backend APIs
+
+Development follows an incremental verification approach where small changes are tested before larger milestones.
+
+---
+
+# Documentation
+
+Engineering documentation is maintained separately from source code.
+
+Documentation includes:
+
+- architecture
+- development notes
+- implementation decisions
+- debugging history
+- workflow descriptions
+
+The documentation is intended to preserve engineering reasoning rather than only final results.
+
+---
+
+# Roadmap
 
 Future development includes:
 
-- document boundary detection
-- automatic document splitting
-- logical document inventory
-- intelligent document renaming
-- reusable knowledge pipelines
-- long-term knowledge maintenance
-- local AI reasoning
-- modular automation workflows
-- backend orchestration
-- human review interface
-
-Rather than becoming a single monolithic application, Orsi is intended to evolve into a collection of reusable software components that can be assembled into increasingly capable local AI systems.
+- additional manual tools
+- richer AI-assisted workflows
+- improved document understanding
+- expanded review interfaces
+- workflow customization
+- continued modularization
 
 ---
 
-# Project Status
+# Project Philosophy
 
-The core architecture has now been established.
+Orsi is not intended to automate people out of the loop.
 
-Current engineering focuses on expanding reusable Actions, reusable Pipelines, and permanent document knowledge while maintaining a stable software architecture.
+It is designed to make complex document stewardship:
 
-The repository represents an active engineering portfolio and continues to evolve through iterative development, validation, and refinement.
+- understandable
+- inspectable
+- reliable
+- scalable
 
----
-
-# Mushroom House AI Studio
-
-Orsi is the first major software project developed under Mushroom House AI Studio.
-
-The studio explores how humans and AI can collaboratively build reliable, local-first software systems through practical engineering, experimentation, and reusable software design.
-
-The engineering practices developed during Orsi are intended to become a reusable software development methodology for future AI-enabled systems.
-
-The philosophy is simple:
-
-> **Build slowly. Verify carefully. Reuse everything.**
+The objective is to combine deterministic software engineering with carefully constrained artificial intelligence to build systems that users can trust.

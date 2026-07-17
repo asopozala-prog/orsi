@@ -2,17 +2,20 @@
 
 **Purpose**
 
-This document is the master index of every permanent Orsi pipeline.
+This document is the current index of active Orsi pipeline modules. Python files
+under `pipelines/` are the ground truth.
 
-Each pipeline has:
+Each active pipeline row lists:
 
-- a permanent Pipeline Number (Pxx)
-- a unique Pipeline ID
-- one Python entry module
-- one documentation file
-- one development stage
+- a documentation anchor number;
+- the pipeline ID used by the module when available;
+- the Python module;
+- the matching documentation file;
+- the primary action or responsibility.
 
-The pipeline number never changes.
+Documentation anchor numbers are stable labels for orientation. Suffixed labels
+preserve older anchors while allowing newer Stage-1 pipelines to be inserted
+without renumbering established entries.
 
 ---
 
@@ -20,244 +23,116 @@ The pipeline number never changes.
 
 | Category | Count |
 |----------|------:|
-| Permanent Pipelines | 12 |
-| Experimental Pipelines | 0 |
-| Archived Workbench Pipelines | 5 |
+| Active Pipeline Modules | 16 |
+| Pipeline Documentation Files | 16 |
+| Missing Pipeline Docs | 0 |
+| Obsolete Pipeline Docs Found | 0 |
+| Archived Pipeline Modules This Audit | 0 |
 
 Last Updated:
-2026-07-16
+2026-07-17
 
 ---
 
 # Stage 1 — Folder Understanding
 
-Purpose:
-
-Understand a folder before Orsi takes management responsibility.
+These pipelines run before managed-folder registration and are composed by the
+Stage-1 backend orchestrator.
 
 | No. | Pipeline ID | Python Module | Documentation | Status |
 |------|-------------|---------------|---------------|--------|
-| P01 | FOLDER_TO_INSPECTION_PREVIEW | pipelines/folder_to_inspection_preview.py | docs/pipelines/folder_to_inspection_preview.md | Stable |
-| P02 | FOLDER_TO_INITIAL_INVENTORY | pipelines/folder_to_initial_inventory.py | docs/pipelines/folder_to_initial_inventory.md | Stable |
-| P03 | PDF_FOLDER_TO_PAGE_EVIDENCE | pipelines/pdf_folder_to_page_evidence.py | docs/pipelines/pdf_folder_to_page_evidence.md | Stable |
-| P04 | PAGE_EVIDENCE_TO_FOLDER_KNOWLEDGE | pipelines/page_evidence_to_folder_knowledge.py | docs/pipelines/page_evidence_to_folder_knowledge.md | Stable |
+| P01 | FOLDER_TO_INSPECTION_PREVIEW | `pipelines/folder_to_inspection_preview.py` | `docs/pipelines/folder_to_inspection_preview.md` | Stable |
+| P02 | FOLDER_TO_INITIAL_INVENTORY | `pipelines/folder_to_initial_inventory.py` | `docs/pipelines/folder_to_initial_inventory.md` | Stable |
+| P03 | PDF_FOLDER_TO_PAGE_EVIDENCE | `pipelines/pdf_folder_to_page_evidence.py` | `docs/pipelines/pdf_folder_to_page_evidence.md` | Stable |
+| P04 | PAGE_EVIDENCE_TO_FOLDER_KNOWLEDGE | `pipelines/page_evidence_to_folder_knowledge.py` | `docs/pipelines/page_evidence_to_folder_knowledge.md` | Stable |
+| P04A | FOLDER_ISSUERS_TO_DOCUMENT_TAXONOMY | `pipelines/folder_issuers_to_document_taxonomy.py` | `docs/pipelines/folder_issuers_to_document_taxonomy.md` | Experimental |
+| P04B | FOLDER_KNOWLEDGE_TO_ENRICHED_INVENTORY | `pipelines/folder_knowledge_to_enriched_inventory.py` | `docs/pipelines/folder_knowledge_to_enriched_inventory.md` | Stable |
+| P04C | FOLDER_ANALYSIS_TO_DOCUMENT_BOUNDARIES | `pipelines/folder_analysis_to_document_boundaries.py` | `docs/pipelines/folder_analysis_to_document_boundaries.md` | Experimental |
+| P04D | DOCUMENT_BOUNDARIES_TO_SPLIT_DOCUMENTS | `pipelines/document_boundaries_to_split_documents.py` | `docs/pipelines/document_boundaries_to_split_documents.md` | Experimental |
 
----
+Stage-1 backend order:
 
-# Human Decision
-
-Human decides whether Orsi should manage this folder.
-
-Decision source:
-
-```
-_orsi/folder_report.txt
-```
-
-If approved:
-
-```
-folder_registration_request.json
-```
+1. `FOLDER_TO_INSPECTION_PREVIEW`
+2. `FOLDER_TO_INITIAL_INVENTORY`
+3. `PDF_FOLDER_TO_PAGE_EVIDENCE`
+4. `PAGE_EVIDENCE_TO_FOLDER_KNOWLEDGE`
+5. `FOLDER_ISSUERS_TO_DOCUMENT_TAXONOMY`
+6. `FOLDER_KNOWLEDGE_TO_ENRICHED_INVENTORY`
+7. `FOLDER_ANALYSIS_TO_DOCUMENT_BOUNDARIES`
+8. `DOCUMENT_BOUNDARIES_TO_SPLIT_DOCUMENTS`
+9. `FORMAT_STAGE1_FOLDER_REPORT` through `actions/format_folder_analysis_report.py`
 
 ---
 
 # Stage 1.5 — Folder Registration
 
-Purpose:
-
-Register the folder inside Orsi Brain and establish its permanent identity.
+These pipelines establish managed-folder identity after human approval.
 
 | No. | Pipeline ID | Python Module | Documentation | Status |
 |------|-------------|---------------|---------------|--------|
-| P05 | FOLDER_REGISTRATION_REQUEST_TO_MANAGED_FOLDER | pipelines/folder_registration_request_to_managed_folder.py | docs/pipelines/folder_registration_request_to_managed_folder.md | Stable |
-
-Outputs:
-
-- folder_identity.json
-- managed_folders.csv update
+| P05 | FOLDER_REGISTRATION_REQUEST_TO_MANAGED_FOLDER | `pipelines/folder_registration_request_to_managed_folder.py` | `docs/pipelines/folder_registration_request_to_managed_folder.md` | Stable |
+| P05A | FOLDER_TO_MANAGED_FOLDER_REGISTRATION | `pipelines/folder_to_managed_folder_registration.py` | `docs/pipelines/folder_to_managed_folder_registration.md` | Experimental direct-registration path |
 
 ---
 
 # Stage 2 — Issuer Layout Learning
 
-Purpose:
-
-Learn executable document layouts from representative PDFs.
-
-| No. | Pipeline ID | Python Module | Documentation | Status |
-|------|-------------|---------------|---------------|--------|
-| P06 | FOLDER_KNOWLEDGE_TO_ISSUER_SPECIMEN_CANDIDATES | pipelines/folder_knowledge_to_issuer_specimen_candidates.py | docs/pipelines/folder_knowledge_to_issuer_specimen_candidates.md | Stable |
-| P07 | APPROVED_ISSUER_SPECIMENS_TO_LAYOUT_KNOWLEDGE | pipelines/approved_issuer_specimens_to_layout_knowledge.py | docs/pipelines/approved_issuer_specimens_to_layout_knowledge.md | Stable |
-| P08 | ISSUER_LAYOUT_CANDIDATES_TO_LAYOUT_KNOWLEDGE | pipelines/issuer_layout_candidates_to_layout_knowledge.py | docs/pipelines/issuer_layout_candidates_to_layout_knowledge.md | Stable |
-
-Outputs:
-
-```
-layout_knowledge.json
-```
-
----
-
-# Stage 3 — Document Processing
-
-Purpose:
-
-Apply learned layout knowledge to produce logical documents.
+These pipelines select representative files, ask the model for layout
+knowledge, and merge validated candidates into managed-folder layout knowledge.
 
 | No. | Pipeline ID | Python Module | Documentation | Status |
 |------|-------------|---------------|---------------|--------|
-| P09 | LAYOUT_KNOWLEDGE_TO_DOCUMENT_BOUNDARIES | pipelines/layout_knowledge_to_document_boundaries.py | docs/pipelines/layout_knowledge_to_document_boundaries.md | Experimental |
-| P10 | DOCUMENT_BOUNDARIES_TO_SPLIT_DOCUMENTS | pipelines/document_boundaries_to_split_documents.py | docs/pipelines/document_boundaries_to_split_documents.md | Planned |
-
-Outputs:
-
-- document_boundaries.json
-- split PDFs
+| P06 | FOLDER_KNOWLEDGE_TO_ISSUER_SPECIMEN_CANDIDATES | `pipelines/folder_knowledge_to_issuer_specimen_candidates.py` | `docs/pipelines/folder_knowledge_to_issuer_specimen_candidates.md` | Stable |
+| P07 | APPROVED_ISSUER_SPECIMENS_TO_LAYOUT_KNOWLEDGE | `pipelines/approved_issuer_specimens_to_layout_knowledge.py` | `docs/pipelines/approved_issuer_specimens_to_layout_knowledge.md` | Experimental |
+| P08 | ISSUER_LAYOUT_CANDIDATES_TO_LAYOUT_KNOWLEDGE | `pipelines/issuer_layout_candidates_to_layout_knowledge.py` | `docs/pipelines/issuer_layout_candidates_to_layout_knowledge.md` | Stable |
 
 ---
 
-# Stage 4 — Inventory
+# Stage 3 — Managed-Folder Document Processing
 
-Purpose:
-
-Produce the permanent logical document inventory.
+These pipelines operate after managed-folder identity and, where applicable,
+layout knowledge exist.
 
 | No. | Pipeline ID | Python Module | Documentation | Status |
 |------|-------------|---------------|---------------|--------|
-| P11 | MANAGED_FOLDER_TO_FINAL_INVENTORY | pipelines/managed_folder_to_final_inventory.py | docs/pipelines/managed_folder_to_final_inventory.md | Experimental |
-
-Outputs:
-
-```
-final_inventory.csv
-```
+| P09 | LAYOUT_KNOWLEDGE_TO_DOCUMENT_BOUNDARIES | `pipelines/layout_knowledge_to_document_boundaries.py` | `docs/pipelines/layout_knowledge_to_document_boundaries.md` | Experimental; module lacks `PIPELINE_ID` constant |
+| P10 | MANAGED_FOLDER_TO_FINAL_INVENTORY | `pipelines/managed_folder_to_final_inventory.py` | `docs/pipelines/managed_folder_to_final_inventory.md` | Experimental; module lacks `PIPELINE_ID` constant |
+| P11 | FINAL_INVENTORY_TO_DOCUMENT_RENAMES | `pipelines/final_inventory_to_document_renames.py` | `docs/pipelines/final_inventory_to_document_renames.md` | Experimental; module lacks `PIPELINE_ID` constant |
 
 ---
 
-# Stage 5 — Renaming
+# Current Frontend/Backend Stage-1 Flow
 
-Purpose:
+The permanent Orsi frontend calls the backend Stage-1 orchestrator. The backend
+uses only permanent pipeline entry points and the report-format action.
 
-Generate safe filenames and optionally rename documents.
-
-| No. | Pipeline ID | Python Module | Documentation | Status |
-|------|-------------|---------------|---------------|--------|
-| P12 | FINAL_INVENTORY_TO_DOCUMENT_RENAMES | pipelines/final_inventory_to_document_renames.py | docs/pipelines/final_inventory_to_document_renames.md | Experimental |
-
-Outputs:
-
-- rename_plan.csv
-- rename_audit.json
-
----
-
-# Current Permanent Workflow
-
-```
+```text
 Folder
-
-│
-
-├── P01  Folder Preview
-
-├── P02  Initial Inventory
-
-├── P03  Page Evidence
-
-├── P04  Folder Knowledge
-
-│
-
-▼
-
-Human Decision
-
-│
-
-▼
-
-P05  Folder Registration
-
-│
-
-▼
-
-P06  Issuer Specimen Candidates
-
-│
-
-▼
-
-Human Approval
-
-│
-
-▼
-
-P07  Gemini Layout Learning
-
-│
-
-▼
-
-P08  Permanent Layout Knowledge
-
-│
-
-▼
-
-P09  Document Boundaries
-
-│
-
-▼
-
-P10  Split Documents
-
-│
-
-▼
-
-P11  Final Inventory
-
-│
-
-▼
-
-P12  Rename Plan / Apply Rename
+  -> P01 Folder Preview
+  -> P02 Initial Inventory
+  -> P03 PDF Page Evidence
+  -> P04 Folder Knowledge
+  -> P04A Issuer Document Taxonomy
+  -> P04B Enriched Inventory
+  -> P04C Document Boundaries
+  -> P04D Split Documents
+  -> FORMAT_STAGE1_FOLDER_REPORT
 ```
+
+The Stage-1 splitter writes confirmed automatic splits to:
+
+```text
+<target>/split_documents/
+```
+
+Original PDFs remain untouched.
 
 ---
 
-# Permanent Knowledge Produced
+# Documentation Audit Result
 
-Orsi Brain
+All active pipeline modules have matching documentation files.
 
-```
-Managed Folder Registry
-German Document Library
-Folder Knowledge
-Issuer Layout Knowledge
-```
+No obsolete pipeline documentation files were found in `docs/pipelines/`.
 
-Managed Folder
-
-```
-folder_identity.json
-folder_analysis_result.json
-layout_knowledge.json
-final_inventory.csv
-rename_plan.csv
-```
-
----
-
-# Design Principles
-
-- One pipeline = one responsibility.
-- Ground Truth before assumptions.
-- Human approval before permanent knowledge.
-- Gemini proposes; Python validates and governs.
-- Permanent knowledge is reusable.
-- Pipeline numbers never change.
+No pipeline implementation files were archived during this documentation audit.

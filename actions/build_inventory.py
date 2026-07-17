@@ -28,6 +28,7 @@ CANONICAL_COLUMNS = [
     "layout_name",
     "issuer",
     "document_type",
+    "canonical_document_type",
     "issued_date_or_time_frame",
     "document_number",
     "updated_filename",
@@ -36,6 +37,8 @@ CANONICAL_COLUMNS = [
     "review_ai",
     "attention",
     "notes",
+    "extraction_status",
+    "last_inspected_at",
 ]
 
 MANAGEMENT_FILENAMES = {
@@ -248,6 +251,7 @@ def build_inventory(
                 "document_type",
                 "",
             ),
+            "canonical_document_type": "",
             "issued_date_or_time_frame": shelf_metadata.get(
                 "issued_date_or_time_frame",
                 "",
@@ -265,14 +269,14 @@ def build_inventory(
             "review_ai": "",
             "attention": "",
             "notes": "",
+            "extraction_status": "",
+            "last_inspected_at": "",
         })
 
     inventory_path.parent.mkdir(
         parents=True,
         exist_ok=True,
     )
-
-    columns = visible_columns(rows)
 
     with inventory_path.open(
         "w",
@@ -281,7 +285,7 @@ def build_inventory(
     ) as output_file:
         writer = csv.DictWriter(
             output_file,
-            fieldnames=columns,
+            fieldnames=CANONICAL_COLUMNS,
             extrasaction="ignore",
         )
 

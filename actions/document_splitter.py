@@ -5,7 +5,7 @@ Input:
 - boundary results produced by document_boundary_detector.py
 
 Output:
-- <target folder>/_orsi/split_documents/
+- <target folder>/split_documents/
 - one PDF per detected logical document
 - a new inventory.csv inside split_documents
 
@@ -109,16 +109,6 @@ def split_one_pdf(
                 f"{start_page}-{end_page} for {source_pdf.name}"
             )
 
-        writer = PdfWriter()
-
-        for page_index in range(
-            start_page - 1,
-            end_page,
-        ):
-            writer.add_page(
-                reader.pages[page_index]
-            )
-
         output_name = (
             f"{source_pdf.stem}"
             f"_unit_{document_number:02d}.pdf"
@@ -128,8 +118,12 @@ def split_one_pdf(
             output_folder / output_name
         )
 
-        with output_path.open("wb") as output_file:
-            writer.write(output_file)
+        write_pdf_page_range(
+            source_pdf=source_pdf,
+            start_page=start_page,
+            end_page=end_page,
+            output_path=output_path,
+        )
 
         created.append({
             "source_pdf": str(source_pdf),
@@ -142,6 +136,40 @@ def split_one_pdf(
         })
 
     return created
+
+
+def write_pdf_page_range(
+    *,
+    source_pdf: Path,
+    start_page: int,
+    end_page: int,
+    output_path: Path,
+) -> None:
+    """Write one inclusive page range from a source PDF to an exact path."""
+    source_pdf = source_pdf.expanduser().resolve()
+    output_path = output_path.expanduser().resolve()
+    reader = PdfReader(str(source_pdf))
+    total_pages = len(reader.pages)
+
+    if start_page < 1:
+        raise ValueError(f"Invalid start page: {start_page}")
+
+    if end_page > total_pages:
+        raise ValueError(
+            f"End page {end_page} exceeds source page count {total_pages}."
+        )
+
+    if start_page > end_page:
+        raise ValueError(f"Invalid page range: {start_page}-{end_page}")
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    writer = PdfWriter()
+
+    for page_index in range(start_page - 1, end_page):
+        writer.add_page(reader.pages[page_index])
+
+    with output_path.open("wb") as output_file:
+        writer.write(output_file)
 
 
 def split_boundary_results(
@@ -169,11 +197,7 @@ def split_boundary_results(
             f"Target folder does not exist: {target_folder}"
         )
 
-    split_folder = (
-        target_folder
-        / "_orsi"
-        / SPLIT_FOLDER_NAME
-    )
+    split_folder = target_folder / SPLIT_FOLDER_NAME
 
     split_folder.mkdir(
         parents=True,

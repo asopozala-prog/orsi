@@ -181,4 +181,331 @@ All production pipelines should operate on folders inside the managed document r
 
 
 
+# Manual Tools Architecture
+Version: 1.0
 
+Project:
+AI-File-Steward
+
+---
+
+# Purpose
+
+Manual Tools are user-initiated desktop operations.
+
+Unlike Stage pipelines, they are not automatic workflows.
+
+A Manual Tool performs exactly one clearly defined operation when the user requests it.
+
+Examples:
+
+- Merge PDFs
+- File Information
+- Split PDF (future)
+- Read Document (future)
+
+---
+
+# Design Philosophy
+
+Manual Tools follow the Mushroom House AI Studio Constitution.
+
+Principles:
+
+- Ground Truth before assumptions.
+- One script = one responsibility.
+- Read existing knowledge whenever possible.
+- Never regenerate information that already exists.
+- Small, testable modules.
+- Local-first.
+
+---
+
+# Architecture
+
+```
+AI-File-Steward/
+
+manual_tools/
+    merge_pdfs.py
+    file_information.py
+    split_pdf.py              (future)
+    read_document.py          (future)
+
+orsi/
+    backend/
+    frontend/
+    actions/
+    pipelines/
+```
+
+Manual Tools live outside the `orsi` package because they are reusable desktop utilities.
+
+Future projects (for example Kiron) can import the same tools.
+
+---
+
+# Technical Layers
+
+Every Manual Tool consists of three layers.
+
+## Layer 1
+
+Frontend
+
+Responsibilities
+
+- display button
+- collect user input
+- send request
+- display results
+
+The frontend contains no business logic.
+
+---
+
+## Layer 2
+
+Backend
+
+Responsibilities
+
+- receive request
+- validate request
+- call the correct manual tool
+- return JSON
+
+The backend contains no document-processing logic.
+
+---
+
+## Layer 3
+
+Manual Tool
+
+Located in
+
+```
+manual_tools/
+```
+
+Responsibilities
+
+- perform one operation
+- return structured results
+
+Manual Tools are independent from
+
+- HTML
+- JavaScript
+- FastAPI
+- Finder
+- Browser
+
+This makes them reusable.
+
+---
+
+# Existing Manual Tools
+
+## 1. Merge PDFs
+
+Purpose
+
+Merge multiple PDFs into one PDF.
+
+Input
+
+- selected PDF files
+- output filename
+- merge order
+
+Output
+
+- merged PDF
+
+Characteristics
+
+- deterministic
+- no AI
+- no OCR
+
+---
+
+## 2. File Information
+
+Purpose
+
+Display everything Orsi already knows about one file.
+
+Read-only.
+
+Input
+
+- one selected file
+
+Ground Truth
+
+Filesystem
+
+- current filename
+- current path
+- file size
+
+Inventory
+
+- original filename
+- page count
+- issuer
+- document type
+
+OCR Page Evidence
+
+- page markers
+- keywords
+- repeated phrases
+- page-level evidence
+- stored OCR evidence
+
+Output
+
+One structured JSON object.
+
+The tool never
+
+- runs OCR
+- calls AI
+- modifies files
+- reruns Stage 1
+- updates inventory
+
+---
+
+# Managed Folder Rule
+
+Manual Tools operate only inside registered Orsi-managed folders.
+
+Ground Truth is
+
+```
+folder/_orsi/folder_identity.json
+```
+
+and
+
+```
+orsi_brain/managed_folders.csv
+```
+
+Browser state is never authoritative.
+
+The backend verifies managed status.
+
+---
+
+# Data Flow
+
+```
+User
+
+↓
+
+Frontend
+
+↓
+
+Backend Endpoint
+
+↓
+
+manual_tools/<tool>.py
+
+↓
+
+Ground Truth
+
+↓
+
+JSON
+
+↓
+
+Frontend
+```
+
+---
+
+# Development Rules
+
+Every new Manual Tool should follow the same pattern.
+
+1.
+
+One script.
+
+One responsibility.
+
+---
+
+2.
+
+Business logic belongs only inside
+
+```
+manual_tools/
+```
+
+---
+
+3.
+
+Backend only routes requests.
+
+---
+
+4.
+
+Frontend only collects input and displays output.
+
+---
+
+5.
+
+Ground Truth is always preferred over regenerated data.
+
+---
+
+6.
+
+Manual Tools must never modify Orsi knowledge unless modification is the explicit purpose of that tool.
+
+---
+
+# Future Manual Tools
+
+Planned
+
+- Split PDF
+- Read Document
+- Export Folder Snapshot
+- Compare Documents
+- Document Timeline
+- Duplicate Finder
+
+Each should reuse the same architecture.
+
+---
+
+# Summary
+
+Manual Tools are reusable desktop utilities.
+
+They are intentionally independent from the Orsi UI.
+
+The UI can change.
+
+The backend can change.
+
+The Manual Tool should not need to change.
+
+This separation keeps the tools reusable, testable, and suitable for future projects beyond Orsi.

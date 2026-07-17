@@ -23,6 +23,7 @@ class ModelConfig:
 
 
 STAGE1_FOLDER_ANALYSIS_GEMINI_MODEL = "gemini-3.5-flash"
+STAGE1_ISSUER_DOCUMENT_TAXONOMY_GEMINI_MODEL = "gemini-3.5-flash"
 ISSUER_LAYOUT_ANALYSIS_GEMINI_MODEL = "gemini-3.5-flash"
 
 MODEL_REGISTRY: dict[str, ModelConfig] = {
@@ -30,6 +31,11 @@ MODEL_REGISTRY: dict[str, ModelConfig] = {
         provider="gemini",
         model_name=STAGE1_FOLDER_ANALYSIS_GEMINI_MODEL,
         api_key_env_var="GEMINI_STAGE1_FOLDER_ANALYSIS_API_KEY",
+    ),
+    "stage1_issuer_document_taxonomy": ModelConfig(
+        provider="gemini",
+        model_name=STAGE1_ISSUER_DOCUMENT_TAXONOMY_GEMINI_MODEL,
+        api_key_env_var="GEMINI_ISSUER_TAXONOMY_API_KEY",
     ),
     "issuer_layout_analysis": ModelConfig(
         provider="gemini",

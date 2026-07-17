@@ -12,11 +12,23 @@ from actions.initialize_folder_knowledge_storage import (
     initialize_folder_knowledge_storage,
     validate_target_folder,
 )
-from shared.ai import generate_text
+from actions.format_folder_analysis_report import build_folder_analysis_report
+from shared.ai import (
+    RetryPolicy,
+    default_managed_folder_ai_job_path,
+    generate_text,
+    run_ai_job,
+)
 from shared.ai.prompts import build_folder_document_analysis_prompt
 
 
 TASK_GROUP = "stage1_folder_analysis"
+FOLDER_ANALYSIS_JOB_NAME = "folder_analysis"
+FOLDER_ANALYSIS_RETRY_POLICY = RetryPolicy(
+    interval_seconds=300,
+    max_attempts=24,
+    max_duration_seconds=7200,
+)
 HUMAN_MARKER = "HUMAN_REPORT"
 JSON_MARKER = "JSON_RESULT"
 FILE_LINE_PATTERN = re.compile(r"^FILE:\s*(.+?)\s*$")
@@ -250,6 +262,13 @@ def validate_document_type_entry(value: Any) -> None:
     require_string(
         value.get("document_type"),
         "possible_document_types[].document_type",
+    )
+    primary_recognition_term = value.get("primary_recognition_term")
+    if primary_recognition_term is None:
+        value["primary_recognition_term"] = value.get("document_type", "")
+    require_string(
+        value.get("primary_recognition_term"),
+        "possible_document_types[].primary_recognition_term",
     )
     require_string_list(
         value.get("related_terms"),
@@ -494,6 +513,7 @@ def parse_and_validate_response(
 
 
 def write_outputs(
+    target_folder: Path,
     report_output_path: Path,
     json_output_path: Path,
     human_report: str,
@@ -510,7 +530,10 @@ def write_outputs(
     )
 
     report_output_path.write_text(
-        human_report,
+        build_folder_analysis_report(
+            json_result,
+            target_folder=target_folder,
+        ),
         encoding="utf-8",
     )
     json_output_path.write_text(
@@ -557,15 +580,24 @@ def run_folder_document_analysis(
     evidence_text = read_evidence_text(resolved_evidence_path)
     source_page_counts = parse_input_page_counts(evidence_text)
     prompt = build_folder_document_analysis_prompt(evidence_text)
-    response_text = generate_text(
-        task_group=TASK_GROUP,
-        prompt=prompt,
+    response_text = run_ai_job(
+        job_name=FOLDER_ANALYSIS_JOB_NAME,
+        job_callable=lambda: generate_text(
+            task_group=TASK_GROUP,
+            prompt=prompt,
+        ),
+        state_path=default_managed_folder_ai_job_path(
+            folder,
+            FOLDER_ANALYSIS_JOB_NAME,
+        ),
+        policy=FOLDER_ANALYSIS_RETRY_POLICY,
     )
     human_report, json_result = parse_and_validate_response(
         response_text,
         source_page_counts,
     )
     report_bytes, json_bytes = write_outputs(
+        folder,
         resolved_report_output_path,
         resolved_json_output_path,
         human_report,

@@ -26,7 +26,7 @@ rule-based runtime estimation
 Components:
 `actions/inspect_folder_preview.py`
 `actions/folder_tree_builder.py`
-`orsi/backend/inspection_service.py`
+`pipelines/folder_to_inspection_preview.py`
 
 External AI:
 None
@@ -42,9 +42,9 @@ does not create inventory
 does not modify source files
 
 Status:
-Canonical
+Stable
 
-Exact manual command:
+Action command:
 
 ```bash
 python3 -m actions.inspect_folder_preview "/path/to/target/folder"
@@ -58,7 +58,7 @@ Python module:
 Public function:
 `run_folder_to_inspection_preview`
 
-Exact manual command:
+Pipeline command:
 
 ```bash
 python3 -m pipelines.folder_to_inspection_preview "/path/to/target/folder"

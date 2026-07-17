@@ -88,7 +88,7 @@ def _read_boundaries(path: Path) -> dict[str, Any]:
 def _confirmed_boundaries_by_source(
     boundaries: dict[str, Any],
 ) -> dict[str, dict[str, Any]]:
-    files = boundaries.get("files", [])
+    files = boundaries.get("results", boundaries.get("files", []))
     if not isinstance(files, list):
         return {}
 
@@ -101,7 +101,7 @@ def _confirmed_boundaries_by_source(
         source_pdf = item.get("source_pdf")
         documents = item.get("documents")
         if isinstance(source_pdf, str) and isinstance(documents, list):
-            result[source_pdf] = item
+            result[str(Path(source_pdf).expanduser().resolve())] = item
 
     return result
 
@@ -178,16 +178,20 @@ def _logical_document_row(
         row["size_bytes"] = split_row.get("size_bytes", row["size_bytes"])
         row["page_count"] = split_row.get("page_count", row["page_count"])
     row["issuer"] = str(document.get("issuer", ""))
-    row["document_type"] = str(document.get("document_type", ""))
+    row["document_type"] = str(
+        document.get("document_type")
+        or document.get("suspected_document_type")
+        or ""
+    )
     row["canonical_document_type"] = str(
         document.get("canonical_document_type", "")
     )
-    row["document_issue_date"] = str(document.get("document_issue_date", ""))
-    row["relevant_time_value"] = str(document.get("relevant_time_value", ""))
-    row["relevant_time_role"] = str(document.get("relevant_time_role", ""))
-    row["document_number"] = str(document.get("document_identifier", ""))
-    row["layout_id"] = str(document.get("layout_id", ""))
-    row["layout_version"] = str(document.get("layout_version", ""))
+    row["document_issue_date"] = ""
+    row["relevant_time_value"] = ""
+    row["relevant_time_role"] = ""
+    row["document_number"] = ""
+    row["layout_id"] = ""
+    row["layout_version"] = ""
     row["boundary_result"] = "LOGICAL_DOCUMENT"
     row["extraction_status"] = (
         "logical_document"
@@ -301,11 +305,20 @@ def build_final_inventory(
         source_row["boundary_result"] = "SOURCE_MULTI_DOCUMENT"
         source_row["extraction_status"] = "source_multi_document"
         source_row["confidence"] = str(boundary.get("confidence", ""))
-        source_row["layout_id"] = str(boundary.get("selected_layout_id", ""))
+        source_row["layout_id"] = ""
         final_rows.append(source_row)
 
         for document in boundary.get("documents", []):
             if isinstance(document, dict):
+                logical_document = dict(document)
+                logical_document["issuer"] = (
+                    logical_document.get("issuer")
+                    or boundary.get("issuer", "")
+                )
+                logical_document["confidence"] = (
+                    logical_document.get("confidence")
+                    or boundary.get("confidence", "")
+                )
                 page_range = (
                     f"{document.get('start_page', '')}-"
                     f"{document.get('end_page', '')}"
@@ -313,9 +326,9 @@ def build_final_inventory(
                 final_rows.append(
                     _logical_document_row(
                         source_row=existing_row,
-                        document=document,
+                        document=logical_document,
                         split_row=split_rows.get(
-                            (existing_row.get("current_path", ""), page_range)
+                            (absolute_path, page_range)
                         ),
                         fieldnames=fieldnames,
                         folder_code=folder_code,

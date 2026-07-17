@@ -48,3 +48,7 @@ image_watcher.py
 main.py
 config.py
 docs/kugel_mac_automation_handbook.md
+
+# Local source archives
+AI-File-Steward_source*.tar.gz
+manual_tools_technical_source.tar.gz

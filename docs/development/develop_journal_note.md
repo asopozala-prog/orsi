@@ -1,3 +1,5 @@
+
+# NOTE 01
 # Orsi Stage 1 Engine Architecture
 
 ## Purpose
@@ -379,6 +381,7 @@ No code changes should occur until that map is verified.
 
 
 ---
+# NOTE 02
 
 # Stage 2 Complete — Permanent Layout Learning Established
 
@@ -577,3 +580,157 @@ Apply Rename
 
 ---
 
+# NOTE 03
+# Stage 1 Complete — Backend Orchestration and Folder Understanding Finalized
+
+**Date:** 2026-07-17
+
+## Objective
+
+Complete the permanent Stage 1 workflow and replace the remaining manual orchestration with a backend-driven implementation.
+
+---
+
+# Major Achievements
+
+## 1. Permanent Stage 1 Workflow
+
+Stage 1 has been finalized as a permanent nine-step workflow:
+
+```text
+Folder Inspection Preview
+        │
+        ▼
+Initial Inventory
+        │
+        ▼
+PDF Page Evidence
+        │
+        ▼
+Folder Knowledge
+        │
+        ▼
+Issuer Document Taxonomy
+        │
+        ▼
+Enriched Inventory
+        │
+        ▼
+Document Boundary Detection
+        │
+        ▼
+Split Documents
+        │
+        ▼
+Folder Report
+```
+
+The workflow now runs sequentially as a single backend process.
+
+---
+
+## 2. Backend Stage 1 Orchestrator
+
+A permanent Stage 1 backend orchestrator has been implemented.
+
+The orchestrator:
+
+- determines Stage 1 completion status
+- resumes from the earliest incomplete stage
+- executes remaining pipelines in order
+- exposes Stage 1 through backend API endpoints
+
+---
+
+## 3. Stage 1 Progress Service
+
+Stage 1 now supports background execution with progress reporting.
+
+The frontend starts Stage 1 once and polls the backend until completion.
+
+---
+
+## 4. Automatic Resume
+
+Resume is now determined entirely from existing Stage 1 outputs.
+
+The backend automatically identifies the earliest incomplete stage and continues from there without requiring manual stage selection.
+
+---
+
+## 5. Frontend Simplification
+
+The frontend has been redesigned around the new backend workflow.
+
+Previous engineering buttons have been removed.
+
+Current workflow:
+
+```text
+Choose Folder
+        │
+        ▼
+Check Stage 1 Status
+        │
+        ├── Complete → Show Folder Report
+        │
+        └── Incomplete → Run / Resume Stage 1
+```
+
+---
+
+## 6. Gemini Retry Standardization
+
+All Stage 1 Gemini operations now use the shared retry framework.
+
+Current Gemini stages include:
+
+- Folder Knowledge
+- Issuer Document Taxonomy
+
+Python continues to validate and persist all outputs.
+
+---
+
+## 7. Stage 1 Validation
+
+The complete Stage 1 workflow has been validated on representative folders.
+
+Verified outputs include:
+
+- inspection preview
+- inventory
+- page evidence
+- folder knowledge
+- issuer taxonomy
+- enriched inventory
+- document boundaries
+- PDF splitting
+- folder report
+
+The workflow now completes successfully as a single automated process.
+
+---
+
+## 8. Launcher
+
+A standalone launcher has been created for Orsi.
+
+The launcher:
+
+- activates the virtual environment
+- starts the backend server
+- automatically opens the browser
+
+Orsi can now be started without using VS Code.
+
+---
+
+# Engineering Principles Confirmed
+
+* Ground Truth before assumptions.
+* One pipeline = one responsibility.
+* Backend owns Stage 1 orchestration.
+* Python validates all persistent outputs.
+* Gemini proposes; Python validates.
+* Stage 1 is resumable and deterministic.

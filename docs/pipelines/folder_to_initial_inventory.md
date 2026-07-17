@@ -26,7 +26,7 @@ Components:
 `actions/build_initial_folder_inventory.py`
 `actions/build_inventory.py`
 `actions/inspect_folder_preview.py`
-`orsi/backend/inspection_service.py`
+`pipelines/folder_to_initial_inventory.py`
 
 External AI:
 None
@@ -40,9 +40,9 @@ does not rebuild `folder_tree.txt` by default
 does not modify source files
 
 Status:
-Canonical
+Stable
 
-Exact manual command:
+Action command:
 
 ```bash
 python3 -m actions.build_initial_folder_inventory "/path/to/target/folder"
@@ -56,7 +56,7 @@ Python module:
 Public function:
 `run_folder_to_initial_inventory`
 
-Exact manual command:
+Pipeline command:
 
 ```bash
 python3 -m pipelines.folder_to_initial_inventory "/path/to/target/folder"

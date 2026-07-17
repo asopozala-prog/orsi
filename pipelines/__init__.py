@@ -2,7 +2,11 @@
 
 __all__ = [
     "run_approved_issuer_specimens_to_layout_knowledge",
+    "run_document_boundaries_to_split_documents",
+    "run_folder_analysis_to_document_boundaries",
+    "run_folder_issuers_to_document_taxonomy",
     "run_folder_knowledge_to_issuer_specimen_candidates",
+    "run_folder_knowledge_to_enriched_inventory",
     "run_folder_to_initial_inventory",
     "run_folder_to_inspection_preview",
     "run_folder_to_managed_folder_registration",
@@ -25,12 +29,40 @@ def __getattr__(name: str):
 
         return run_approved_issuer_specimens_to_layout_knowledge
 
+    if name == "run_document_boundaries_to_split_documents":
+        from pipelines.document_boundaries_to_split_documents import (
+            run_document_boundaries_to_split_documents,
+        )
+
+        return run_document_boundaries_to_split_documents
+
+    if name == "run_folder_analysis_to_document_boundaries":
+        from pipelines.folder_analysis_to_document_boundaries import (
+            run_folder_analysis_to_document_boundaries,
+        )
+
+        return run_folder_analysis_to_document_boundaries
+
+    if name == "run_folder_issuers_to_document_taxonomy":
+        from pipelines.folder_issuers_to_document_taxonomy import (
+            run_folder_issuers_to_document_taxonomy,
+        )
+
+        return run_folder_issuers_to_document_taxonomy
+
     if name == "run_folder_knowledge_to_issuer_specimen_candidates":
         from pipelines.folder_knowledge_to_issuer_specimen_candidates import (
             run_folder_knowledge_to_issuer_specimen_candidates,
         )
 
         return run_folder_knowledge_to_issuer_specimen_candidates
+
+    if name == "run_folder_knowledge_to_enriched_inventory":
+        from pipelines.folder_knowledge_to_enriched_inventory import (
+            run_folder_knowledge_to_enriched_inventory,
+        )
+
+        return run_folder_knowledge_to_enriched_inventory
 
     if name == "run_folder_to_initial_inventory":
         from pipelines.folder_to_initial_inventory import (

@@ -148,6 +148,6 @@ def load_managed_folder_context(
             / "document_library"
             / "german_document_library_complete.json"
         ),
-        "split_documents_path": orsi_folder / "split_documents",
+        "split_documents_path": target_folder / "split_documents",
         "history_path": orsi_folder / "history",
     }
